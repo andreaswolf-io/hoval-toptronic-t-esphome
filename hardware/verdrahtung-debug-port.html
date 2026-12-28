@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verdrahtung Debug-Port</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--mute:light-dark(#5a6275,#98a2bd);--zone:light-dark(#eef2ff,#141a2e);--acc:light-dark(#1240e0,#7d9bff);--warn:light-dark(#c8231b,#ff7a70);--line:light-dark(#cfd6ea,#28304a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+header{background:#1240e0;color:#fff}
+header div,main{max-width:1240px;margin:0 auto;padding:28px 20px}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{margin:10px 0 0;max-width:68ch;color:#dfe6ff}
+main{display:grid;gap:44px;padding-top:36px}
+section{display:grid;gap:16px}
+h2{font-size:clamp(24px,3.4vw,32px)}
+.sub{color:var(--mute);margin:0;max-width:72ch}
+figure{margin:0;background:var(--zone);border-radius:6px;padding:16px}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:Inter,sans-serif}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:80ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.box{border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.box h3{font-size:19px;margin-bottom:8px}
+ul,ol{margin:0;padding-left:1.2em}li{margin:4px 0}
+.w{color:var(--warn);font-weight:600}.a{color:var(--acc);font-weight:600}
+.sig{stroke:var(--acc)}.sigt{fill:var(--acc)}.wrn{stroke:var(--warn)}.wrnt{fill:var(--warn)}
+.mt{fill:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div>
+<h1>Verdrahtung Debug-Port der Hoval TopTronic T</h1>
+<p>Zwei Aufbauten: zuerst den Datenstrom am Laptop mitschneiden, danach den AtomS3 Lite als WLAN-Seriell-Brücke dauerhaft anschließen. Beide Aufbauten lesen nur. Zum Regler wird nichts gesendet und keine Spannung eingespeist.</p>
+</div></header>
+<main>
+
+<section>
+<h2>Belegung des Debug-Ports</h2>
+<p class="sub">Laut Messung vom 18.10.2026. Die Pins sind von links nach rechts gezählt, mit geöffneter Klappe und Blick auf die Bedienfront. Der Port hat 5-V-Logik.</p>
+<table class="stack">
+<thead><tr><th>Pin</th><th>Messwert</th><th>Bedeutung</th><th>Stufe 1</th><th>Stufe 2</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>+4,8 V, ruhig</td><td>VCC 5 V</td><td class="w">frei lassen</td><td class="w">frei lassen</td></tr>
+<tr><td>2</td><td>3,6–4,6 V, schwankt</td><td>Datenleitung, Funktion unklar</td><td>2. Versuch</td><td class="a">→ G2</td></tr>
+<tr><td>3</td><td>3,9–4,6 V, schwankt</td><td>vermutlich TX des Reglers</td><td class="a">→ RXD</td><td class="a">→ G1</td></tr>
+<tr><td>4</td><td>0 V</td><td>GND</td><td class="a">→ GND</td><td class="a">→ GND</td></tr>
+<tr><td>5</td><td>+4,8 V, ruhig</td><td>vermutlich RX des Reglers</td><td>frei</td><td>frei</td></tr>
+<tr><td>6</td><td>0 V</td><td>GND (wie Pin 4)</td><td>frei</td><td>frei</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2>Stufe 1: Mitschneiden am Laptop mit dem FT232RL</h2>
+<p class="sub">Der FT232RL kann mit dem Jumper auf 5 V gestellt werden und verträgt den Pegel des Ports deshalb direkt. Es reichen zwei Leitungen.</p>
+<figure>
+<svg viewBox="0 0 900 330" role="img" aria-label="Schaltplan Stufe 1: Laptop per USB am FT232RL. FT232RL RXD an Pin 3, GND an Pin 4. VCC und TXD bleiben frei.">
+<defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="2">
+<rect x="20" y="125" width="140" height="90" rx="6"/>
+<rect x="260" y="50" width="210" height="260" rx="6"/>
+<rect x="700" y="50" width="180" height="260" rx="6"/>
+<line x1="160" y1="170" x2="258" y2="170" stroke-width="4"/>
+</g>
+<g font-size="13" fill="currentColor">
+<text x="90" y="163" text-anchor="middle" font-size="15" font-weight="600">Laptop</text>
+<text x="90" y="183" text-anchor="middle" class="mt">im Akkubetrieb</text>
+<text x="210" y="160" text-anchor="middle" class="mt">USB-A</text>
+<text x="365" y="76" text-anchor="middle" font-size="15" font-weight="600">FT232RL</text>
+<text x="365" y="95" text-anchor="middle" class="wrnt" font-weight="600">Jumper auf 5 V</text>
+<text x="790" y="76" text-anchor="middle" font-size="15" font-weight="600">Debug-Port</text>
+<text x="790" y="95" text-anchor="middle" class="mt">Regler, Buchsenleiste</text>
+</g>
+<!-- FT232 pins -->
+<g font-size="13" fill="currentColor" text-anchor="end">
+<text x="458" y="134">VCC</text><text x="458" y="164">TXD</text><text x="458" y="204" font-weight="600">RXD</text><text x="458" y="244" font-weight="600">GND</text><text x="458" y="274" class="mt">RTS</text><text x="458" y="296" class="mt">CTS</text>
+</g>
+<g fill="currentColor"><circle cx="470" cy="130" r="4"/><circle cx="470" cy="160" r="4"/><circle cx="470" cy="200" r="4"/><circle cx="470" cy="240" r="4"/></g>
+<!-- Port pins -->
+<g font-size="13" fill="currentColor">
+<text x="714" y="134">1 · VCC 5 V</text><text x="714" y="164">2 · Daten?</text><text x="714" y="204" font-weight="600">3 · TX Regler</text><text x="714" y="244" font-weight="600">4 · GND</text><text x="714" y="274" class="mt">5 · RX Regler</text><text x="714" y="296" class="mt">6 · GND</text>
+</g>
+<g fill="currentColor"><circle cx="700" cy="130" r="4"/><circle cx="700" cy="160" r="4"/><circle cx="700" cy="200" r="4"/><circle cx="700" cy="240" r="4"/></g>
+<!-- wires -->
+<line x1="470" y1="200" x2="700" y2="200" class="sig" stroke-width="3"/>
+<line x1="470" y1="240" x2="700" y2="240" stroke="currentColor" stroke-width="3"/>
+<path d="M620 200V160H700" fill="none" class="sig" stroke-width="2" stroke-dasharray="6 5"/>
+<g font-size="13">
+<text x="545" y="192" class="sigt" text-anchor="middle">liest</text>
+<text x="545" y="232" fill="currentColor" text-anchor="middle">Masse</text>
+<text x="660" y="152" class="sigt" text-anchor="middle">2. Versuch</text>
+</g>
+<!-- unconnected marks -->
+<g class="wrn" stroke-width="2.5"><path d="M480 124l12 12M492 124l-12 12M480 154l12 12M492 154l-12 12M680 124l12 12M692 124l-12 12"/></g>
+<g font-size="12" class="wrnt"><text x="500" y="134">nicht anschließen</text><text x="500" y="164">nicht anschließen</text></g>
+</svg>
+<figcaption>Durchgezogen: fixe Verbindungen. Gestrichelt: Wenn auf Pin 3 nichts Lesbares kommt, die RXD-Leitung von Pin 3 auf Pin 2 umstecken. Der FT232RL hat nur einen Empfangseingang, deshalb geht immer nur ein Pin. Die Reihenfolge der Stifte am Board kann von der Zeichnung abweichen, verbinde nach der Beschriftung auf der Platine.</figcaption>
+</figure>
+<table class="stack">
+<thead><tr><th>Von (FT232RL)</th><th>Nach (Debug-Port)</th><th>Kabel</th><th>Hinweis</th></tr></thead>
+<tbody>
+<tr><td>GND</td><td>Pin 4</td><td>Dupont Buchse–Stecker</td><td>zuerst stecken</td></tr>
+<tr><td>RXD</td><td>Pin 3</td><td>Dupont Buchse–Stecker</td><td>danach stecken; 9600 Baud, 8N1</td></tr>
+<tr><td>VCC, TXD, RTS, CTS</td><td>–</td><td>–</td><td>frei lassen</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2>Stufe 2: Dauerbetrieb mit dem AtomS3 Lite</h2>
+<p class="sub">Die GPIOs des ESP32-S3 vertragen höchstens 3,6 V. Jede Datenleitung bekommt daher einen Spannungsteiler 10 kΩ zu 20 kΩ, der 5 V auf ca. 3,3 V herunterteilt. Der AtomS3 bekommt seinen Strom über USB-C vom eigenen Netzteil, nie vom Port.</p>
+<figure>
+<svg viewBox="0 0 960 470" role="img" aria-label="Schaltplan Stufe 2: Pin 3 über 10 kΩ an G1, mit 20 kΩ nach Masse. Pin 2 über 10 kΩ an G2, mit 20 kΩ nach Masse. GND des AtomS3 an Pin 4. Die rote 5-V-Ader bleibt frei. Versorgung über ein USB-Netzteil.">
+<defs><g id="gnd" stroke="currentColor" stroke-width="2"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="-7" y1="5" x2="7" y2="5"/><line x1="-2" y1="10" x2="2" y2="10"/></g></defs>
+<g fill="none" stroke="currentColor" stroke-width="2">
+<rect x="40" y="20" width="190" height="50" rx="6"/>
+<rect x="40" y="125" width="190" height="320" rx="6"/>
+<rect x="790" y="70" width="150" height="370" rx="6"/>
+<line x1="135" y1="70" x2="135" y2="125" stroke-width="4"/>
+</g>
+<g font-size="13" fill="currentColor">
+<text x="135" y="50" text-anchor="middle" font-weight="600">USB-Netzteil 5 V</text>
+<text x="145" y="102" class="mt">USB-C</text>
+<text x="70" y="152" font-size="15" font-weight="600">AtomS3 Lite</text>
+<text x="70" y="171" class="mt">ESP32-S3, Grove-Port</text>
+<text x="865" y="96" text-anchor="middle" font-size="15" font-weight="600">Debug-Port</text>
+</g>
+<!-- Grove pins -->
+<g font-size="13" fill="currentColor" text-anchor="end">
+<text x="218" y="214" font-weight="600">G2 · weiß</text>
+<text x="218" y="364" font-weight="600">G1 · gelb</text>
+<text x="218" y="404">5 V · rot</text>
+<text x="218" y="434">GND · schwarz</text>
+</g>
+<g fill="currentColor"><circle cx="230" cy="210" r="4"/><circle cx="230" cy="360" r="4"/><circle cx="230" cy="400" r="4"/><circle cx="230" cy="430" r="4"/></g>
+<!-- Port pins -->
+<g font-size="13" fill="currentColor">
+<text x="804" y="154" class="mt">1 · VCC 5 V</text>
+<text x="804" y="214" font-weight="600">2 · Daten?</text>
+<text x="804" y="264" font-weight="600">3 · TX Regler</text>
+<text x="804" y="324" font-weight="600">4 · GND</text>
+<text x="804" y="374" class="mt">5 · RX Regler</text>
+<text x="804" y="424" class="mt">6 · GND</text>
+</g>
+<g fill="currentColor"><circle cx="790" cy="150" r="4"/><circle cx="790" cy="210" r="4"/><circle cx="790" cy="260" r="4"/><circle cx="790" cy="320" r="4"/></g>
+<!-- Divider B: Pin 2 -> G2 -->
+<g fill="none" stroke-width="3" class="sig">
+<path d="M790 210H690M630 210H230"/>
+<path d="M480 210V240M480 290V310" />
+</g>
+<rect x="630" y="202" width="60" height="16" rx="2" fill="var(--zone)" class="sig" stroke-width="2.5"/>
+<rect x="472" y="240" width="16" height="50" rx="2" fill="var(--zone)" stroke="currentColor" stroke-width="2.5"/>
+<circle cx="480" cy="210" r="5" class="sigt"/>
+<use href="#gnd" x="480" y="310"/>
+<!-- Divider A: Pin 3 -> G1 -->
+<g fill="none" stroke-width="3" class="sig">
+<path d="M790 260H740V360H690M630 360H230"/>
+<path d="M540 360V385" />
+</g>
+<rect x="630" y="352" width="60" height="16" rx="2" fill="var(--zone)" class="sig" stroke-width="2.5"/>
+<rect x="532" y="385" width="16" height="45" rx="2" fill="var(--zone)" stroke="currentColor" stroke-width="2.5"/>
+<path d="M540 430V440" stroke="currentColor" stroke-width="3"/>
+<circle cx="540" cy="360" r="5" class="sigt"/>
+<use href="#gnd" x="540" y="440"/>
+<!-- GND -->
+<path d="M790 320H765V335" fill="none" stroke="currentColor" stroke-width="3"/>
+<use href="#gnd" x="765" y="335"/>
+<path d="M230 430H300V440" fill="none" stroke="currentColor" stroke-width="3"/>
+<use href="#gnd" x="300" y="440"/>
+<!-- 5V not connected -->
+<path d="M230 400H262" stroke="currentColor" stroke-width="2"/>
+<path d="M262 394l12 12M274 394l-12 12" class="wrn" stroke-width="2.5"/>
+<!-- labels -->
+<g font-size="13">
+<text x="660" y="195" text-anchor="middle" fill="currentColor">R1 · 10 kΩ</text>
+<text x="660" y="345" text-anchor="middle" fill="currentColor">R3 · 10 kΩ</text>
+<text x="496" y="270" fill="currentColor">R2 · 20 kΩ</text>
+<text x="556" y="412" fill="currentColor">R4 · 20 kΩ</text>
+<text x="470" y="200" text-anchor="end" class="sigt">≈ 3,2 V</text>
+<text x="530" y="350" text-anchor="end" class="sigt">≈ 3,2 V</text>
+<text x="282" y="405" class="wrnt" font-weight="600">rote Ader frei lassen, isolieren</text>
+<text x="312" y="434" class="mt">alle ⏚ = Pin 4</text>
+</g>
+</svg>
+<figcaption>Alle Massesymbole (⏚) sind ein und dieselbe Leitung: am Breadboard eine gemeinsame Masseschiene, verbunden mit Pin 4 und der schwarzen Grove-Ader. Spannung am GPIO: 4,8 V × 20 / (10 + 20) ≈ 3,2 V. Das liegt sicher über der High-Schwelle (ca. 2,5 V) und unter dem Maximum von 3,6 V.</figcaption>
+</figure>
+
+<div class="grid">
+<table class="stack">
+<thead><tr><th>Von</th><th>Nach</th><th>Bauteil</th></tr></thead>
+<tbody>
+<tr><td>Port Pin 3</td><td>Knoten A</td><td>R1 · 10 kΩ</td></tr>
+<tr><td>Knoten A</td><td>Masseschiene</td><td>R2 · 20 kΩ</td></tr>
+<tr><td>Knoten A</td><td>Grove gelb (G1)</td><td>Draht</td></tr>
+<tr><td>Port Pin 2</td><td>Knoten B</td><td>R3 · 10 kΩ</td></tr>
+<tr><td>Knoten B</td><td>Masseschiene</td><td>R4 · 20 kΩ</td></tr>
+<tr><td>Knoten B</td><td>Grove weiß (G2)</td><td>Draht</td></tr>
+<tr><td>Port Pin 4</td><td>Masseschiene</td><td>Draht</td></tr>
+<tr><td>Grove schwarz (GND)</td><td>Masseschiene</td><td>Draht</td></tr>
+<tr><td>Grove rot (5 V)</td><td>–</td><td>frei, Ende isolieren</td></tr>
+</tbody></table>
+<div class="box">
+<h3>Zu den Bauteilwerten</h3>
+<ul>
+<li>Es geht ums <b>Verhältnis von ca. 1 : 2</b>. Statt 10 kΩ/20 kΩ passen auch 4,7 kΩ/10 kΩ (≈ 3,3 V) oder 1 kΩ/2 kΩ (≈ 3,2 V). Kein 20-kΩ-Widerstand zur Hand? Dann zwei 10-kΩ-Widerstände in Serie.</li>
+<li>Nicht geeignet ist 1 kΩ/1,5 kΩ: Das ergibt nur ca. 2,9 V, was knapp über der High-Schwelle liegt. Außerdem zieht dieser Teiler 2 mA aus dem Port. Die Werte im Bereich 10 kΩ belasten den Regler kaum (ca. 0,16 mA).</li>
+<li>Die Zuordnung der Farben (gelb = G1, weiß = G2) entspricht der M5Stack-Belegung von Port A. Sind die Adern vertauscht, tauschst du in ESPHome einfach die <code>rx_pin</code>-Angaben (GPIO1 ↔ GPIO2).</li>
+<li>Erprobt ist der Aufbau mit 10 kΩ/22 kΩ an Pin 3. Pin 2 am ESP ist noch nicht getestet.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Vor dem Einstecken</h2>
+<div class="grid">
+<div class="box">
+<h3>Reihenfolge</h3>
+<ol>
+<li>Alles am Breadboard bzw. Adapter fertig verdrahten, bevor etwas am Port steckt.</li>
+<li>Beim FT232RL den Jumper auf <b>5 V</b> prüfen.</li>
+<li>Mit dem Multimeter am noch nicht angesteckten Aufbau messen: kein Durchgang zwischen der roten Ader und GND bzw. den Signalen.</li>
+<li>Am Port zuerst <b>GND (Pin 4)</b> stecken, danach die Datenleitungen.</li>
+<li>Erst dann Laptop bzw. USB-Netzteil anschließen.</li>
+</ol>
+</div>
+<div class="box">
+<h3>Nicht verbinden</h3>
+<ul>
+<li class="w">Pin 1 (5 V) mit irgendetwas</li>
+<li class="w">Rote Grove-Ader (5 V des AtomS3)</li>
+<li class="w">FT232RL VCC und TXD</li>
+<li class="w">Port-Pins direkt an ESP-GPIOs ohne Teiler</li>
+<li>Pin 5 (RX des Reglers) erst, wenn Senden geplant ist. Dafür ist ein BSS138-Pegelwandler nötig.</li>
+<li>Laptop beim Mitschneiden nicht am Netzteil lassen, damit keine Masseschleife entsteht.</li>
+</ul>
+</div>
+</div>
+</section>
+
+</main>
+</body>
+</html>

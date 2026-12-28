@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="de-AT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adapterplatine V1 (Lochraster)</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ecf8);--mute:light-dark(#5a6275,#98a2bd);--zone:light-dark(#eef2ff,#141a2e);--acc:light-dark(#1240e0,#7d9bff);--warn:light-dark(#c8231b,#ff7a70);--ok:light-dark(#0a8f5a,#4fd39a);--line:light-dark(#cfd6ea,#28304a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+header{background:#1240e0;color:#fff}
+header div,main{max-width:1240px;margin:0 auto;padding:28px 20px}
+header h1{font-size:clamp(30px,5vw,46px)}
+header p{margin:10px 0 0;max-width:72ch;color:#dfe6ff}
+main{display:grid;gap:44px;padding-top:36px}
+section{display:grid;gap:16px}
+h2{font-size:clamp(24px,3.4vw,32px)}
+.sub{color:var(--mute);margin:0;max-width:76ch}
+p{margin:0;max-width:80ch}
+figure{margin:0;background:var(--zone);border-radius:6px;padding:16px;overflow-x:auto}
+figure.board{background:#fbf7ec;color:#0b0d14}
+figure.board figcaption{color:#5a6275}
+svg{display:block;width:100%;height:auto;color:var(--ink);font-family:Inter,sans-serif}
+svg text{fill:currentColor}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:86ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mute);font-size:13px}
+.box{border:1px solid var(--line);border-radius:6px;padding:16px 18px}
+.box h3{font-size:19px;margin-bottom:8px}
+ul,ol{margin:0;padding-left:1.2em}li{margin:4px 0}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px}
+pre{margin:0;background:var(--zone);border-radius:6px;padding:14px 16px;overflow-x:auto;line-height:1.45}
+.w{color:var(--warn);font-weight:600}.a{color:var(--acc);font-weight:600}.ok{color:var(--ok);font-weight:600}
+.sig{stroke:var(--acc)}.sigt{fill:var(--acc)!important}.wrn{stroke:var(--warn)}.wrnt{fill:var(--warn)!important}.mt{fill:var(--mute)!important}
+.okt{fill:var(--ok)!important}.oks{stroke:var(--ok)}
+/* Lochraster-Layout (feste Farben, Abbild der echten Platine) */
+.board svg text{fill:#0b0d14}.board .mt{fill:#5a6275!important}
+.pcb{fill:#f4ead0;stroke:#b9a56a}.hole{fill:#fff;stroke:#b08d3c;stroke-width:1.5}
+.cu{fill:none;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.n-p2,.n-p3{stroke:#1240e0}.n-gr{stroke:#555}.n-5v{stroke:#c8231b}.n-ge{stroke:#111}.n-a,.n-b{stroke:#0a8f5a}
+.lead{stroke:#888;stroke-width:2}.body{fill:#e9d9b0;stroke:#7a6a40;stroke-width:1.5}.cap{fill:#f1b24a;stroke:#8a5a10}
+.ic{fill:#222}.board svg .ict{fill:#fff}.dot{fill:#fff}.pin{fill:#c9c9c9;stroke:#666}
+.apin{stroke:#b8a040;stroke-width:5}.apin.cut{stroke:#999}.hdr{fill:#333}.jp{fill:#2b4a9a}.iso{stroke:#c8231b;stroke-width:2;stroke-dasharray:8 6}
+.bridge{fill:none;stroke:#8a2be2;stroke-width:3;stroke-dasharray:6 4}.board svg .brt{fill:#8a2be2}
+.pad{fill:#d8d8d8;stroke:#7a7a7a;stroke-width:1.5}.ghost{fill:none;stroke:#9a9a9a;stroke-width:1.5;stroke-dasharray:5 4}.board svg .pl{fill:#3a4152}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:10px;color:#0b0d14}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div>
+<h1>Adapterplatine V1 für den Debug-Port</h1>
+<p>Lochraster, nur bedrahtete Bauteile, nur lesen. Zwei Optokoppler H11L1 trennen den Regler galvanisch vom ESP: Pin 3 (TX des Reglers) und Pin 2 werden mitgelesen, zum Regler wird nichts gesendet. Die Platine wird wie ein Stick mit einer gewinkelten Stiftleiste direkt in den Port gesteckt. Stand 20.12.2026. <b>Experimentell: Diese Platine ist entworfen, aber noch nicht gebaut und getestet.</b></p>
+</div></header>
+<main>
+
+<section>
+<h2>Festgelegt</h2>
+<table class="stack">
+<thead><tr><th>Punkt</th><th>Entscheidung</th><th>Folge für den Aufbau</th></tr></thead>
+<tbody>
+<tr><td>Bauform</td><td>Lochraster (Punktraster 2,54 mm), selbst gelötet, kein SMD</td><td>H11L1 im DIP-6-Gehäuse mit Fassung, Widerstände ¼ W, Keramik-Kondensatoren. Verdrahtung mit lötbarem Kupferlackdraht.</td></tr>
+<tr><td>Funktion</td><td>nur lesen</td><td>Pin 5 (RX des Reglers) bleibt frei, kein Sendepfad</td></tr>
+<tr><td>Kanäle</td><td>Pin 3 (TX) und Pin 2 (unklar), je mit Optokoppler</td><td>Je Kanal ein Jumper (JP1, JP2) zum Abtrennen. Die Spannungsteiler sitzen jetzt auf der ESP-Seite und erzeugen dort den 3,3-V-Pegel.</td></tr>
+<tr><td>Anschluss Port</td><td><b>Stick:</b> gewinkelte Stiftleiste J1 an der schmalen Kante</td><td>Die Platine ragt waagrecht aus dem Fenster, Bauteilseite oben. Nur die Stifte für Pin 2, 3 und 4 bleiben. Der AtomS3 sitzt separat und ist über das Grove-Kabel verbunden, am Port hängt also nur die leichte Platine. Passform noch nachmessen, siehe „Montage als Stick“.</td></tr>
+<tr><td>ESP</td><td>noch offen, <b>Empfehlung: AtomS3 Lite</b></td><td>Die Platine hat einen neutralen 4-poligen ESP-Anschluss J2 (5 V, GND, A, B). Beide Module passen, siehe unten.</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2>Schritt 0: Vortest am Port (vor dem Löten)</h2>
+<p class="sub">Die LED im Optokoppler braucht Strom aus der Sendeleitung des Reglers, ca. 3 mA statt bisher 0,16 mA am Spannungsteiler. Ein normaler Mikrocontroller-Ausgang schafft das mühelos. Hat der Regler aber einen Schutzwiderstand in der Leitung, bricht die Spannung ein. Das prüfen wir vorher, es dauert 5 Minuten.</p>
+<div class="grid">
+<div class="box">
+<h3>So geht's</h3>
+<ol>
+<li>Multimeter auf DC 20 V, schwarze Spitze an Pin 4 (GND), rote an Pin 3. Wert ohne Last notieren (bisher 3,9–4,6 V).</li>
+<li>Einen <b>1,2-kΩ-Widerstand</b> zwischen Pin 3 und Pin 4 stecken (in zwei Dupont-Kabel), erneut messen.</li>
+<li>Dasselbe für Pin 2.</li>
+<li>Widerstand wieder abziehen. Der Test belastet den Port mit höchstens 4 mA und ist unbedenklich.</li>
+</ol>
+</div>
+<div class="box">
+<h3>Auswertung</h3>
+<ul>
+<li class="ok">Spannung fällt um weniger als 0,5 V: Variante A wie in diesem Plan bauen.</li>
+<li class="w">Spannung fällt deutlich (unter ca. 3 V): Der Ausgang ist zu schwach. Dann kommt Variante B: Die LED wird aus Pin 1 (5 V) versorgt und Pin 3 schaltet sie gegen Masse. Vorher zusätzlich Pin 1 mit 1,2 kΩ gegen Pin 4 belasten, er muss über 4,5 V bleiben. Das Layout muss dafür angepasst werden.</li>
+<li>Fällt nur Pin 2 durch: Kanal B nicht bestücken bzw. JP2 offen lassen.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Schaltplan (ein Kanal)</h2>
+<p class="sub">Gezeigt ist Kanal A (Pin 3 → G1). Kanal B (Pin 2 → G2) ist identisch aufgebaut, mit JP2, R2, U2, R5, R6 und C2.</p>
+<figure>
+<svg viewBox="0 0 1000 400" role="img" aria-label="Schaltplan Kanal A: Port-Pin 3 über Jumper JP1 und Vorwiderstand R1 1,2 kΩ an die Anode der LED im Optokoppler U1 H11L1, Kathode an Port-Pin 4 (GND). Auf der anderen Seite der Trennung: U1 VCC an 5 V vom ESP, GND an ESP-GND, Ausgang Vo an Knoten A. Knoten A über R3 10 kΩ an 5 V und über R4 18 kΩ an GND, ergibt ca. 3,2 V. Knoten A an G1 des ESP. C1 100 nF zwischen 5 V und GND.">
+<defs><g id="gnd2" stroke="currentColor" stroke-width="2"><line x1="-12" y1="0" x2="12" y2="0"/><line x1="-7" y1="5" x2="7" y2="5"/><line x1="-2" y1="10" x2="2" y2="10"/></g></defs>
+<!-- Kästen -->
+<g fill="none" stroke="currentColor" stroke-width="2">
+<rect x="20" y="70" width="140" height="240" rx="6"/>
+<rect x="400" y="70" width="250" height="230" rx="6" stroke-dasharray="7 5"/>
+<rect x="890" y="34" width="100" height="350" rx="6"/>
+</g>
+<g font-size="13">
+<text x="90" y="96" text-anchor="middle" font-size="15" font-weight="600">J1 · Port</text>
+<text x="408" y="62" font-size="15" font-weight="600">U1 · H11L1</text>
+<text x="940" y="30" text-anchor="middle" font-size="15" font-weight="600">J2 · ESP</text>
+</g>
+<!-- Trennung -->
+<line x1="515" y1="20" x2="515" y2="390" class="wrn" stroke-width="2" stroke-dasharray="8 6"/>
+<text x="508" y="385" text-anchor="end" font-size="12" class="wrnt">Regler-Seite</text>
+<text x="522" y="385" font-size="12" class="wrnt">ESP-Seite</text>
+<!-- J1 Pins -->
+<g font-size="13" text-anchor="end">
+<text x="150" y="134" font-weight="600">3 · TX</text>
+<text x="150" y="254" font-weight="600">4 · GND</text>
+<text x="150" y="164" class="mt">2 → Kanal B</text>
+<text x="150" y="194" class="mt">1, 5, 6 · frei</text>
+</g>
+<g fill="currentColor"><circle cx="160" cy="130" r="4"/><circle cx="160" cy="250" r="4"/></g>
+<!-- Signal Pin 3 -> JP1 -> R1 -> Anode -->
+<g fill="none" stroke-width="3" class="sig">
+<path d="M160 130H200M240 130H270M340 130H440V160"/>
+</g>
+<circle cx="205" cy="130" r="5" fill="var(--bg)" class="sig" stroke-width="2.5"/>
+<circle cx="235" cy="130" r="5" fill="var(--bg)" class="sig" stroke-width="2.5"/>
+<rect x="198" y="114" width="44" height="9" rx="2" class="sigt"/>
+<text x="220" y="106" text-anchor="middle" font-size="12" font-weight="600">JP1</text>
+<rect x="270" y="122" width="70" height="16" rx="2" fill="var(--zone)" class="sig" stroke-width="2.5"/>
+<text x="305" y="110" text-anchor="middle" font-size="13">R1 · 1,2 kΩ</text>
+<!-- LED -->
+<path d="M426 160H454L440 186Z" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<line x1="426" y1="188" x2="454" y2="188" stroke="currentColor" stroke-width="2.5"/>
+<path d="M440 188V250H160" fill="none" stroke="currentColor" stroke-width="3"/>
+<text x="394" y="152" text-anchor="end" font-size="12" class="mt">Pin 1 A</text>
+<text x="394" y="244" text-anchor="end" font-size="12" class="mt">Pin 2 K</text>
+<!-- Licht -->
+<g stroke="currentColor" stroke-width="1.8" fill="currentColor">
+<path d="M462 166L500 166" /><path d="M500 166l-8 -4v8z"/>
+<path d="M462 182L500 182" /><path d="M500 182l-8 -4v8z"/>
+</g>
+<!-- Detektor + Schmitt -->
+<rect x="530" y="140" width="70" height="66" rx="4" fill="none" stroke="currentColor" stroke-width="2"/>
+<path d="M548 185h14v-24h14 M556 185v-24h14" fill="none" stroke="currentColor" stroke-width="1.8"/>
+<text x="604" y="226" font-size="11" class="mt">Schmitt</text>
+<!-- Pins rechts -->
+<g fill="none" stroke="currentColor" stroke-width="3">
+<path d="M565 140V100H650"/>
+<path d="M600 173H650"/>
+<path d="M565 206V270H650"/>
+</g>
+<g font-size="12" class="mt" text-anchor="end">
+<text x="644" y="94">6 VCC</text><text x="644" y="167">4 Vo</text><text x="644" y="264">5 GND</text>
+</g>
+<!-- ESP-Seite Schienen -->
+<g fill="none" stroke-width="3">
+<path d="M650 100H690V50H890" class="wrn"/>
+<path d="M650 270H690V350H890" stroke="currentColor"/>
+<path d="M650 173H890" class="oks"/>
+<path d="M770 50V80M770 130V173" class="wrn"/>
+<path d="M770 173V215M770 265V350" stroke="currentColor"/>
+<path d="M830 50V105M830 121V150" stroke="currentColor"/>
+</g>
+<rect x="762" y="80" width="16" height="50" rx="2" fill="var(--zone)" stroke="currentColor" stroke-width="2.5"/>
+<rect x="762" y="215" width="16" height="50" rx="2" fill="var(--zone)" stroke="currentColor" stroke-width="2.5"/>
+<line x1="816" y1="105" x2="844" y2="105" stroke="currentColor" stroke-width="3"/>
+<line x1="816" y1="121" x2="844" y2="121" stroke="currentColor" stroke-width="3"/>
+<use href="#gnd2" x="830" y="150"/>
+<g fill="currentColor"><circle cx="770" cy="173" r="5"/><circle cx="770" cy="50" r="4"/><circle cx="770" cy="350" r="4"/><circle cx="830" cy="50" r="4"/></g>
+<g font-size="13">
+<text x="756" y="118" text-anchor="end">R3 · 10 kΩ</text>
+<text x="756" y="248" text-anchor="end">R4 · 18 kΩ</text>
+<text x="846" y="100" font-size="12">C1</text><text x="846" y="140" font-size="12">100 nF</text>
+<text x="655" y="164" class="okt" font-size="12" font-weight="600">A: 3,2 V / 0,1 V</text>
+<text x="700" y="42" class="wrnt" font-weight="600">5 V vom ESP</text>
+</g>
+<g fill="currentColor"><circle cx="890" cy="50" r="4"/><circle cx="890" cy="173" r="4"/><circle cx="890" cy="350" r="4"/></g>
+<g font-size="13">
+<text x="900" y="54" font-weight="600">5 V</text><text x="900" y="70" class="mt" font-size="11">rot</text>
+<text x="900" y="177" font-weight="600">A → G1</text><text x="900" y="193" class="mt" font-size="11">gelb</text>
+<text x="900" y="354" font-weight="600">GND</text><text x="900" y="370" class="mt" font-size="11">schwarz</text>
+</g>
+</svg>
+<figcaption><b>Logik:</b> Ruhepegel von TX ist High → LED leuchtet → der Ausgang zieht A auf ca. 0,1 V. Das Signal am ESP ist also <b>invertiert</b>, das gleicht ESPHome mit <code>inverted: true</code> aus. LED-Strom: (4,8 V − 1,2 V) / 1,2 kΩ ≈ 3 mA, der H11L1 schaltet spätestens bei 1,6 mA. Ausgang offen: 5 V × 18 / (10 + 18) ≈ 3,2 V, sicher unter 3,6 V. Die Masse des Reglers (Pin 4) und die Masse des ESP sind <b>nicht</b> verbunden.</figcaption>
+</figure>
+<table class="stack">
+<thead><tr><th>Bauteil</th><th>Kanal A (Pin 3 → G1)</th><th>Kanal B (Pin 2 → G2)</th><th>Funktion</th></tr></thead>
+<tbody>
+<tr><td>Jumper</td><td>JP1</td><td>JP2</td><td>Kanal ein/aus, auf der Regler-Seite</td></tr>
+<tr><td>LED-Vorwiderstand</td><td>R1 · 1,2 kΩ</td><td>R2 · 1,2 kΩ</td><td>ca. 3 mA durch die LED (1 kΩ … 1,5 kΩ geht auch)</td></tr>
+<tr><td>Optokoppler</td><td>U1 · H11L1</td><td>U2 · H11L1</td><td>Trennung, sauberer Schmitt-Trigger-Ausgang</td></tr>
+<tr><td>Pull-up</td><td>R3 · 10 kΩ</td><td>R5 · 10 kΩ</td><td>Ausgang → 5 V</td></tr>
+<tr><td>Teiler nach GND</td><td>R4 · 18 kΩ</td><td>R6 · 18 kΩ</td><td>begrenzt High auf ca. 3,2 V (20 kΩ geht auch: 3,3 V)</td></tr>
+<tr><td>Abblock-C</td><td>C1 · 100 nF</td><td>C2 · 100 nF</td><td>direkt an Pin 6/5 des H11L1</td></tr>
+</tbody></table>
+</section>
+
+<section>
+<h2>Lochraster-Layout</h2>
+<p class="sub">16 × 12 Löcher, ca. 41 × 31 mm, die linke Kante mit J1 wird in den Port gesteckt. <b>Ansicht von oben (Bauteilseite)</b>, die Verbindungen auf der Lötseite sind durchscheinend gezeichnet. Wenn du die Platine zum Löten umdrehst, ist alles gespiegelt. Die Reihenfolge an J1 wirkt hier verkehrt herum (Pin 1 unten). Das ist Absicht: Mit der Bauteilseite nach oben eingesteckt liegt Pin 1 links, wie am Port.</p>
+<figure class="board">
+<svg viewBox="0 0 930 454" role="img" aria-label="Lochraster-Layout von oben: links an der schmalen Kante die gewinkelte Stiftleiste J1, die in den Debug-Port gesteckt wird, daneben Jumper JP1 und JP2 und die Vorwiderstände R1 und R2. In der Mitte zwei Optokoppler H11L1, rechts Widerstände, Kondensatoren und Stiftleiste J2 zum ESP. Zwischen den Optokoppler-Seiten verläuft die Trennlinie.">
+<rect x="226.5" y="32.0" width="481.5" height="366.0" rx="4" class="pcb"/>
+<line x1="495.0" y1="26.0" x2="495.0" y2="404.0" class="iso"/>
+<text x="495.0" y="420.0" text-anchor="middle" class="mt" font-size="12">Trennung: hier keine Verbindung</text>
+<text x="345.0" y="22.0" text-anchor="middle" font-size="13" font-weight="600">Regler-Seite</text>
+<text x="615.0" y="22.0" text-anchor="middle" font-size="13" font-weight="600">ESP-Seite</text>
+<circle cx="240" cy="50" r="3.2" class="hole"/>
+<circle cx="240" cy="80" r="3.2" class="hole"/>
+<circle cx="240" cy="110" r="3.2" class="hole"/>
+<circle cx="240" cy="140" r="3.2" class="hole"/>
+<circle cx="240" cy="170" r="3.2" class="hole"/>
+<circle cx="240" cy="200" r="3.2" class="hole"/>
+<circle cx="240" cy="230" r="3.2" class="hole"/>
+<circle cx="240" cy="260" r="3.2" class="hole"/>
+<circle cx="240" cy="290" r="3.2" class="hole"/>
+<circle cx="240" cy="320" r="3.2" class="hole"/>
+<circle cx="240" cy="350" r="3.2" class="hole"/>
+<circle cx="240" cy="380" r="3.2" class="hole"/>
+<circle cx="270" cy="50" r="3.2" class="hole"/>
+<circle cx="270" cy="80" r="3.2" class="hole"/>
+<circle cx="270" cy="110" r="3.2" class="hole"/>
+<circle cx="270" cy="140" r="3.2" class="hole"/>
+<circle cx="270" cy="170" r="3.2" class="hole"/>
+<circle cx="270" cy="200" r="3.2" class="hole"/>
+<circle cx="270" cy="230" r="3.2" class="hole"/>
+<circle cx="270" cy="260" r="3.2" class="hole"/>
+<circle cx="270" cy="290" r="3.2" class="hole"/>
+<circle cx="270" cy="320" r="3.2" class="hole"/>
+<circle cx="270" cy="350" r="3.2" class="hole"/>
+<circle cx="270" cy="380" r="3.2" class="hole"/>
+<circle cx="300" cy="50" r="3.2" class="hole"/>
+<circle cx="300" cy="80" r="3.2" class="hole"/>
+<circle cx="300" cy="110" r="3.2" class="hole"/>
+<circle cx="300" cy="140" r="3.2" class="hole"/>
+<circle cx="300" cy="170" r="3.2" class="hole"/>
+<circle cx="300" cy="200" r="3.2" class="hole"/>
+<circle cx="300" cy="230" r="3.2" class="hole"/>
+<circle cx="300" cy="260" r="3.2" class="hole"/>
+<circle cx="300" cy="290" r="3.2" class="hole"/>
+<circle cx="300" cy="320" r="3.2" class="hole"/>
+<circle cx="300" cy="350" r="3.2" class="hole"/>
+<circle cx="300" cy="380" r="3.2" class="hole"/>
+<circle cx="330" cy="50" r="3.2" class="hole"/>
+<circle cx="330" cy="80" r="3.2" class="hole"/>
+<circle cx="330" cy="110" r="3.2" class="hole"/>
+<circle cx="330" cy="140" r="3.2" class="hole"/>
+<circle cx="330" cy="170" r="3.2" class="hole"/>
+<circle cx="330" cy="200" r="3.2" class="hole"/>
+<circle cx="330" cy="230" r="3.2" class="hole"/>
+<circle cx="330" cy="260" r="3.2" class="hole"/>
+<circle cx="330" cy="290" r="3.2" class="hole"/>
+<circle cx="330" cy="320" r="3.2" class="hole"/>
+<circle cx="330" cy="350" r="3.2" class="hole"/>
+<circle cx="330" cy="380" r="3.2" class="hole"/>
+<circle cx="360" cy="50" r="3.2" class="hole"/>
+<circle cx="360" cy="80" r="3.2" class="hole"/>
+<circle cx="360" cy="110" r="3.2" class="hole"/>
+<circle cx="360" cy="140" r="3.2" class="hole"/>
+<circle cx="360" cy="170" r="3.2" class="hole"/>
+<circle cx="360" cy="200" r="3.2" class="hole"/>
+<circle cx="360" cy="230" r="3.2" class="hole"/>
+<circle cx="360" cy="260" r="3.2" class="hole"/>
+<circle cx="360" cy="290" r="3.2" class="hole"/>
+<circle cx="360" cy="320" r="3.2" class="hole"/>
+<circle cx="360" cy="350" r="3.2" class="hole"/>
+<circle cx="360" cy="380" r="3.2" class="hole"/>
+<circle cx="390" cy="50" r="3.2" class="hole"/>
+<circle cx="390" cy="80" r="3.2" class="hole"/>
+<circle cx="390" cy="110" r="3.2" class="hole"/>
+<circle cx="390" cy="140" r="3.2" class="hole"/>
+<circle cx="390" cy="170" r="3.2" class="hole"/>
+<circle cx="390" cy="200" r="3.2" class="hole"/>
+<circle cx="390" cy="230" r="3.2" class="hole"/>
+<circle cx="390" cy="260" r="3.2" class="hole"/>
+<circle cx="390" cy="290" r="3.2" class="hole"/>
+<circle cx="390" cy="320" r="3.2" class="hole"/>
+<circle cx="390" cy="350" r="3.2" class="hole"/>
+<circle cx="390" cy="380" r="3.2" class="hole"/>
+<circle cx="420" cy="50" r="3.2" class="hole"/>
+<circle cx="420" cy="80" r="3.2" class="hole"/>
+<circle cx="420" cy="110" r="3.2" class="hole"/>
+<circle cx="420" cy="140" r="3.2" class="hole"/>
+<circle cx="420" cy="170" r="3.2" class="hole"/>
+<circle cx="420" cy="200" r="3.2" class="hole"/>
+<circle cx="420" cy="230" r="3.2" class="hole"/>
+<circle cx="420" cy="260" r="3.2" class="hole"/>
+<circle cx="420" cy="290" r="3.2" class="hole"/>
+<circle cx="420" cy="320" r="3.2" class="hole"/>
+<circle cx="420" cy="350" r="3.2" class="hole"/>
+<circle cx="420" cy="380" r="3.2" class="hole"/>
+<circle cx="450" cy="50" r="3.2" class="hole"/>
+<circle cx="450" cy="80" r="3.2" class="hole"/>
+<circle cx="450" cy="110" r="3.2" class="hole"/>
+<circle cx="450" cy="140" r="3.2" class="hole"/>
+<circle cx="450" cy="170" r="3.2" class="hole"/>
+<circle cx="450" cy="200" r="3.2" class="hole"/>
+<circle cx="450" cy="230" r="3.2" class="hole"/>
+<circle cx="450" cy="260" r="3.2" class="hole"/>
+<circle cx="450" cy="290" r="3.2" class="hole"/>
+<circle cx="450" cy="320" r="3.2" class="hole"/>
+<circle cx="450" cy="350" r="3.2" class="hole"/>
+<circle cx="450" cy="380" r="3.2" class="hole"/>
+<circle cx="480" cy="50" r="3.2" class="hole"/>
+<circle cx="480" cy="80" r="3.2" class="hole"/>
+<circle cx="480" cy="110" r="3.2" class="hole"/>
+<circle cx="480" cy="140" r="3.2" class="hole"/>
+<circle cx="480" cy="170" r="3.2" class="hole"/>
+<circle cx="480" cy="200" r="3.2" class="hole"/>
+<circle cx="480" cy="230" r="3.2" class="hole"/>
+<circle cx="480" cy="260" r="3.2" class="hole"/>
+<circle cx="480" cy="290" r="3.2" class="hole"/>
+<circle cx="480" cy="320" r="3.2" class="hole"/>
+<circle cx="480" cy="350" r="3.2" class="hole"/>
+<circle cx="480" cy="380" r="3.2" class="hole"/>
+<circle cx="510" cy="50" r="3.2" class="hole"/>
+<circle cx="510" cy="80" r="3.2" class="hole"/>
+<circle cx="510" cy="110" r="3.2" class="hole"/>
+<circle cx="510" cy="140" r="3.2" class="hole"/>
+<circle cx="510" cy="170" r="3.2" class="hole"/>
+<circle cx="510" cy="200" r="3.2" class="hole"/>
+<circle cx="510" cy="230" r="3.2" class="hole"/>
+<circle cx="510" cy="260" r="3.2" class="hole"/>
+<circle cx="510" cy="290" r="3.2" class="hole"/>
+<circle cx="510" cy="320" r="3.2" class="hole"/>
+<circle cx="510" cy="350" r="3.2" class="hole"/>
+<circle cx="510" cy="380" r="3.2" class="hole"/>
+<circle cx="540" cy="50" r="3.2" class="hole"/>
+<circle cx="540" cy="80" r="3.2" class="hole"/>
+<circle cx="540" cy="110" r="3.2" class="hole"/>
+<circle cx="540" cy="140" r="3.2" class="hole"/>
+<circle cx="540" cy="170" r="3.2" class="hole"/>
+<circle cx="540" cy="200" r="3.2" class="hole"/>
+<circle cx="540" cy="230" r="3.2" class="hole"/>
+<circle cx="540" cy="260" r="3.2" class="hole"/>
+<circle cx="540" cy="290" r="3.2" class="hole"/>
+<circle cx="540" cy="320" r="3.2" class="hole"/>
+<circle cx="540" cy="350" r="3.2" class="hole"/>
+<circle cx="540" cy="380" r="3.2" class="hole"/>
+<circle cx="570" cy="50" r="3.2" class="hole"/>
+<circle cx="570" cy="80" r="3.2" class="hole"/>
+<circle cx="570" cy="110" r="3.2" class="hole"/>
+<circle cx="570" cy="140" r="3.2" class="hole"/>
+<circle cx="570" cy="170" r="3.2" class="hole"/>
+<circle cx="570" cy="200" r="3.2" class="hole"/>
+<circle cx="570" cy="230" r="3.2" class="hole"/>
+<circle cx="570" cy="260" r="3.2" class="hole"/>
+<circle cx="570" cy="290" r="3.2" class="hole"/>
+<circle cx="570" cy="320" r="3.2" class="hole"/>
+<circle cx="570" cy="350" r="3.2" class="hole"/>
+<circle cx="570" cy="380" r="3.2" class="hole"/>
+<circle cx="600" cy="50" r="3.2" class="hole"/>
+<circle cx="600" cy="80" r="3.2" class="hole"/>
+<circle cx="600" cy="110" r="3.2" class="hole"/>
+<circle cx="600" cy="140" r="3.2" class="hole"/>
+<circle cx="600" cy="170" r="3.2" class="hole"/>
+<circle cx="600" cy="200" r="3.2" class="hole"/>
+<circle cx="600" cy="230" r="3.2" class="hole"/>
+<circle cx="600" cy="260" r="3.2" class="hole"/>
+<circle cx="600" cy="290" r="3.2" class="hole"/>
+<circle cx="600" cy="320" r="3.2" class="hole"/>
+<circle cx="600" cy="350" r="3.2" class="hole"/>
+<circle cx="600" cy="380" r="3.2" class="hole"/>
+<circle cx="630" cy="50" r="3.2" class="hole"/>
+<circle cx="630" cy="80" r="3.2" class="hole"/>
+<circle cx="630" cy="110" r="3.2" class="hole"/>
+<circle cx="630" cy="140" r="3.2" class="hole"/>
+<circle cx="630" cy="170" r="3.2" class="hole"/>
+<circle cx="630" cy="200" r="3.2" class="hole"/>
+<circle cx="630" cy="230" r="3.2" class="hole"/>
+<circle cx="630" cy="260" r="3.2" class="hole"/>
+<circle cx="630" cy="290" r="3.2" class="hole"/>
+<circle cx="630" cy="320" r="3.2" class="hole"/>
+<circle cx="630" cy="350" r="3.2" class="hole"/>
+<circle cx="630" cy="380" r="3.2" class="hole"/>
+<circle cx="660" cy="50" r="3.2" class="hole"/>
+<circle cx="660" cy="80" r="3.2" class="hole"/>
+<circle cx="660" cy="110" r="3.2" class="hole"/>
+<circle cx="660" cy="140" r="3.2" class="hole"/>
+<circle cx="660" cy="170" r="3.2" class="hole"/>
+<circle cx="660" cy="200" r="3.2" class="hole"/>
+<circle cx="660" cy="230" r="3.2" class="hole"/>
+<circle cx="660" cy="260" r="3.2" class="hole"/>
+<circle cx="660" cy="290" r="3.2" class="hole"/>
+<circle cx="660" cy="320" r="3.2" class="hole"/>
+<circle cx="660" cy="350" r="3.2" class="hole"/>
+<circle cx="660" cy="380" r="3.2" class="hole"/>
+<circle cx="690" cy="50" r="3.2" class="hole"/>
+<circle cx="690" cy="80" r="3.2" class="hole"/>
+<circle cx="690" cy="110" r="3.2" class="hole"/>
+<circle cx="690" cy="140" r="3.2" class="hole"/>
+<circle cx="690" cy="170" r="3.2" class="hole"/>
+<circle cx="690" cy="200" r="3.2" class="hole"/>
+<circle cx="690" cy="230" r="3.2" class="hole"/>
+<circle cx="690" cy="260" r="3.2" class="hole"/>
+<circle cx="690" cy="290" r="3.2" class="hole"/>
+<circle cx="690" cy="320" r="3.2" class="hole"/>
+<circle cx="690" cy="350" r="3.2" class="hole"/>
+<circle cx="690" cy="380" r="3.2" class="hole"/>
+<polyline points="240,200 270,200" class="cu n-p3"/>
+<polyline points="300,200 330,200" class="cu n-p3"/>
+<polyline points="330,80 450,80 450,110" class="cu n-p3"/>
+<polyline points="240,230 270,230" class="cu n-p2"/>
+<polyline points="300,230 300,260" class="cu n-p2"/>
+<polyline points="420,260 420,290 450,290" class="cu n-p2"/>
+<polyline points="240,170 270,170 270,140" class="cu n-gr"/>
+<polyline points="270,140 450,140" class="cu n-gr"/>
+<polyline points="360,140 360,320 450,320" class="cu n-gr"/>
+<polyline points="540,110 630,110" class="cu n-5v"/>
+<polyline points="630,110 630,290" class="cu n-5v"/>
+<polyline points="540,290 630,290" class="cu n-5v"/>
+<polyline points="600,200 630,200" class="cu n-5v"/>
+<polyline points="540,140 600,140" class="cu n-ge"/>
+<polyline points="600,140 600,170" class="cu n-ge"/>
+<polyline points="660,140 660,350" class="cu n-ge"/>
+<polyline points="540,320 660,320" class="cu n-ge"/>
+<polyline points="540,170 570,170" class="cu n-a"/>
+<polyline points="540,170 540,230 600,230" class="cu n-a"/>
+<polyline points="540,200 570,200" class="cu n-a"/>
+<polyline points="540,350 540,380 690,380" class="cu n-b"/>
+<polyline points="690,380 690,230" class="cu n-b"/>
+<path d="M600 140 C600 122 660 122 660 140" class="bridge"/>
+<line x1="330" y1="200" x2="330" y2="80" class="lead"/>
+<rect x="322" y="98.0" width="16" height="84.0" rx="5" class="body"/>
+<text x="344" y="118.0" text-anchor="start" font-size="11" font-weight="600">R1</text>
+<text x="344" y="132.0" text-anchor="start" font-size="11">1,2 kΩ</text>
+<line x1="300" y1="260" x2="420" y2="260" class="lead"/>
+<rect x="321.0" y="252" width="78.0" height="16" rx="5" class="body"/>
+<text x="360.0" y="264" text-anchor="middle" font-size="11" font-weight="600">R2 · 1,2 kΩ</text>
+<line x1="570" y1="200" x2="600" y2="200" class="lead"/>
+<circle cx="570" cy="200" r="8" class="body"/>
+<line x1="570" y1="170" x2="600" y2="170" class="lead"/>
+<circle cx="570" cy="170" r="8" class="body"/>
+<line x1="600" y1="290" x2="600" y2="380" class="lead"/>
+<rect x="592" y="308.0" width="16" height="54.0" rx="5" class="body"/>
+<text x="614" y="343.0" text-anchor="start" font-size="11" font-weight="600">R5</text>
+<text x="614" y="357.0" text-anchor="start" font-size="11">10 kΩ</text>
+<line x1="660" y1="350" x2="690" y2="350" class="lead"/>
+<circle cx="660" cy="350" r="8" class="body"/>
+<line x1="570" y1="110" x2="570" y2="140" class="lead"/>
+<rect x="564" y="114" width="12" height="22" rx="3" class="cap"/>
+<line x1="570" y1="290" x2="570" y2="320" class="lead"/>
+<rect x="564" y="294" width="12" height="22" rx="3" class="cap"/>
+<rect x="457" y="99" width="76" height="82" rx="3" class="ic"/>
+<circle cx="466" cy="108" r="3" class="dot"/>
+<text x="495.0" y="136.0" text-anchor="middle" font-size="12" font-weight="600" class="ict">U1</text>
+<text x="495.0" y="150.0" text-anchor="middle" font-size="9.5" class="ict">H11L1</text>
+<text x="495.0" y="162.0" text-anchor="middle" font-size="9.5" class="ict">Pin 3</text>
+<rect x="446" y="106" width="8" height="8" class="pin"/>
+<rect x="536" y="106" width="8" height="8" class="pin"/>
+<rect x="446" y="136" width="8" height="8" class="pin"/>
+<rect x="536" y="136" width="8" height="8" class="pin"/>
+<rect x="446" y="166" width="8" height="8" class="pin"/>
+<rect x="536" y="166" width="8" height="8" class="pin"/>
+<rect x="457" y="279" width="76" height="82" rx="3" class="ic"/>
+<circle cx="466" cy="288" r="3" class="dot"/>
+<text x="495.0" y="316.0" text-anchor="middle" font-size="12" font-weight="600" class="ict">U2</text>
+<text x="495.0" y="330.0" text-anchor="middle" font-size="9.5" class="ict">H11L1</text>
+<text x="495.0" y="342.0" text-anchor="middle" font-size="9.5" class="ict">Pin 2</text>
+<rect x="446" y="286" width="8" height="8" class="pin"/>
+<rect x="536" y="286" width="8" height="8" class="pin"/>
+<rect x="446" y="316" width="8" height="8" class="pin"/>
+<rect x="536" y="316" width="8" height="8" class="pin"/>
+<rect x="446" y="346" width="8" height="8" class="pin"/>
+<rect x="536" y="346" width="8" height="8" class="pin"/>
+<line x1="240" y1="110" x2="220.5" y2="110" class="apin cut"/>
+<rect x="227.0" y="97.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="236.5" y="106.5" width="7" height="7" class="pin"/>
+<text x="160.5" y="114" text-anchor="end" font-size="12" class="mt">Pin 6 · Stift entfernen</text>
+<line x1="240" y1="140" x2="220.5" y2="140" class="apin cut"/>
+<rect x="227.0" y="127.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="236.5" y="136.5" width="7" height="7" class="pin"/>
+<text x="160.5" y="144" text-anchor="end" font-size="12" class="mt">Pin 5 · Stift entfernen</text>
+<line x1="240" y1="170" x2="168.5" y2="170" class="apin"/>
+<rect x="227.0" y="157.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="236.5" y="166.5" width="7" height="7" class="pin"/>
+<text x="160.5" y="174" text-anchor="end" font-size="12" class="">Pin 4 · GND</text>
+<line x1="240" y1="200" x2="168.5" y2="200" class="apin"/>
+<rect x="227.0" y="187.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="236.5" y="196.5" width="7" height="7" class="pin"/>
+<text x="160.5" y="204" text-anchor="end" font-size="12" class="">Pin 3 · TX</text>
+<line x1="240" y1="230" x2="168.5" y2="230" class="apin"/>
+<rect x="227.0" y="217.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="236.5" y="226.5" width="7" height="7" class="pin"/>
+<text x="160.5" y="234" text-anchor="end" font-size="12" class="">Pin 2 · Daten</text>
+<line x1="240" y1="260" x2="220.5" y2="260" class="apin cut"/>
+<rect x="227.0" y="247.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="236.5" y="256.5" width="7" height="7" class="pin"/>
+<text x="160.5" y="264" text-anchor="end" font-size="12" class="mt">Pin 1 · Stift entfernen</text>
+<text x="160.5" y="84" text-anchor="end" font-size="12" font-weight="600">J1 gewinkelt</text>
+<text x="160.5" y="303.0" text-anchor="end" font-size="12" font-weight="600">← in den Port</text>
+<rect x="257.0" y="187.0" width="26" height="26" rx="2" class="jp"/>
+<rect x="266.5" y="196.5" width="7" height="7" class="pin"/>
+<rect x="287.0" y="187.0" width="26" height="26" rx="2" class="jp"/>
+<rect x="296.5" y="196.5" width="7" height="7" class="pin"/>
+<rect x="257.0" y="217.0" width="26" height="26" rx="2" class="jp"/>
+<rect x="266.5" y="226.5" width="7" height="7" class="pin"/>
+<rect x="287.0" y="217.0" width="26" height="26" rx="2" class="jp"/>
+<rect x="296.5" y="226.5" width="7" height="7" class="pin"/>
+<rect x="587.0" y="217.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="596.5" y="226.5" width="7" height="7" class="pin"/>
+<text x="600" y="212" text-anchor="middle" font-size="11" font-weight="600">A</text>
+<rect x="617.0" y="217.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="626.5" y="226.5" width="7" height="7" class="pin"/>
+<text x="630" y="212" text-anchor="middle" font-size="11" font-weight="600">5V</text>
+<rect x="647.0" y="217.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="656.5" y="226.5" width="7" height="7" class="pin"/>
+<text x="660" y="212" text-anchor="middle" font-size="11" font-weight="600">GND</text>
+<rect x="677.0" y="217.0" width="26" height="26" rx="2" class="hdr"/>
+<rect x="686.5" y="226.5" width="7" height="7" class="pin"/>
+<text x="690" y="212" text-anchor="middle" font-size="11" font-weight="600">B</text>
+<text x="285.0" y="183.5" text-anchor="middle" font-size="11" font-weight="600" class="">JP1</text>
+<text x="285.0" y="260.0" text-anchor="middle" font-size="11" font-weight="600" class="">JP2</text>
+<text x="720" y="234" text-anchor="start" font-size="12" font-weight="600" class="">J2 → ESP</text>
+<text x="720" y="264" text-anchor="start" font-size="11" class="">A = Pin 3 → G1 (gelb)</text>
+<text x="720" y="282.0" text-anchor="start" font-size="11" class="">B = Pin 2 → G2 (weiß)</text>
+<text x="720" y="300.0" text-anchor="start" font-size="11" class="">5V rot · GND schwarz</text>
+<text x="570" y="189" text-anchor="middle" font-size="10" font-weight="600" class="">R3</text>
+<text x="560" y="162" text-anchor="end" font-size="10" font-weight="600" class="">R4</text>
+<text x="675.0" y="374" text-anchor="middle" font-size="10" font-weight="600" class="">R6</text>
+<text x="561" y="103" text-anchor="end" font-size="10" font-weight="600" class="">C1</text>
+<text x="561" y="283" text-anchor="end" font-size="10" font-weight="600" class="">C2</text>
+<text x="630" y="80" text-anchor="middle" font-size="10" class="brt">Lackdraht kreuzt 5 V</text>
+</svg>
+<div class="legend">
+<span><i style="background:#1240e0"></i>Signal Regler (Pin 2, Pin 3)</span>
+<span><i style="background:#555"></i>GND Regler (Pin 4, Pin 6)</span>
+<span><i style="background:#c8231b"></i>5 V vom ESP</span>
+<span><i style="background:#111"></i>GND ESP</span>
+<span><i style="background:#0a8f5a"></i>A, B zum ESP</span>
+<span><i style="background:repeating-linear-gradient(90deg,#8a2be2 0 6px,transparent 6px 10px)"></i>Lackdraht über die 5-V-Schiene</span>
+</div>
+<figcaption>Alle Verbindungen auf der Lötseite mit lötbarem Kupferlackdraht. Die lila Verbindung (GND der ESP-Seite) kreuzt die 5-V-Schiene, mit Lackdraht ist das kein Problem. R1, R2 und R5 liegen mit ihrem Körper über einer GND-Leitung, das ist gewollt. R3, R4 und R6 stehen (Rastermaß 2,54 mm). Über die Trennlinie zwischen den Optokoppler-Beinen führt kein Draht. Auch Lackdraht der Regler-Seite und der ESP-Seite kreuzen sich nirgends.</figcaption>
+</figure>
+<h3 style="margin-top:28px">Ansicht von unten (Lötseite)</h3>
+<p class="sub">So siehst du die Platine beim Verdrahten: umgedreht um die Längsachse, J1 jetzt am <b>rechten</b> Rand. Graue Punkte sind die Lötstellen der Bauteilbeine, mit Bauteilname bzw. Pin-Nummer am Optokoppler. Die farbigen Linien sind die Lackdrähte.</p>
+<figure class="board">
+<svg viewBox="0 0 770 454" role="img" aria-label="Lochraster-Layout von unten, also die Lötseite: gespiegelt, J1 liegt jetzt am rechten Rand. Gezeichnet sind die Lötpunkte mit Bauteilnamen und die Verbindungsdrähte aus Kupferlackdraht.">
+<rect x="52.000000000000014" y="32.0" width="481.5" height="366.0" rx="4" class="pcb"/>
+<line x1="265.0" y1="26.0" x2="265.0" y2="404.0" class="iso"/>
+<text x="265.0" y="420.0" text-anchor="middle" class="mt" font-size="12">Trennung: hier keine Verbindung</text>
+<text x="415.0" y="22.0" text-anchor="middle" font-size="13" font-weight="600">Regler-Seite</text>
+<text x="145.0" y="22.0" text-anchor="middle" font-size="13" font-weight="600">ESP-Seite</text>
+<rect x="227" y="99" width="76" height="82" rx="3" class="ghost"/>
+<text x="265.0" y="144.0" text-anchor="middle" font-size="12" font-weight="600" class="mt">U1</text>
+<rect x="227" y="279" width="76" height="82" rx="3" class="ghost"/>
+<text x="265.0" y="324.0" text-anchor="middle" font-size="12" font-weight="600" class="mt">U2</text>
+<circle cx="520" cy="50" r="3.2" class="hole"/>
+<circle cx="520" cy="80" r="3.2" class="hole"/>
+<circle cx="520" cy="110" r="3.2" class="hole"/>
+<circle cx="520" cy="140" r="3.2" class="hole"/>
+<circle cx="520" cy="170" r="3.2" class="hole"/>
+<circle cx="520" cy="200" r="3.2" class="hole"/>
+<circle cx="520" cy="230" r="3.2" class="hole"/>
+<circle cx="520" cy="260" r="3.2" class="hole"/>
+<circle cx="520" cy="290" r="3.2" class="hole"/>
+<circle cx="520" cy="320" r="3.2" class="hole"/>
+<circle cx="520" cy="350" r="3.2" class="hole"/>
+<circle cx="520" cy="380" r="3.2" class="hole"/>
+<circle cx="490" cy="50" r="3.2" class="hole"/>
+<circle cx="490" cy="80" r="3.2" class="hole"/>
+<circle cx="490" cy="110" r="3.2" class="hole"/>
+<circle cx="490" cy="140" r="3.2" class="hole"/>
+<circle cx="490" cy="170" r="3.2" class="hole"/>
+<circle cx="490" cy="200" r="3.2" class="hole"/>
+<circle cx="490" cy="230" r="3.2" class="hole"/>
+<circle cx="490" cy="260" r="3.2" class="hole"/>
+<circle cx="490" cy="290" r="3.2" class="hole"/>
+<circle cx="490" cy="320" r="3.2" class="hole"/>
+<circle cx="490" cy="350" r="3.2" class="hole"/>
+<circle cx="490" cy="380" r="3.2" class="hole"/>
+<circle cx="460" cy="50" r="3.2" class="hole"/>
+<circle cx="460" cy="80" r="3.2" class="hole"/>
+<circle cx="460" cy="110" r="3.2" class="hole"/>
+<circle cx="460" cy="140" r="3.2" class="hole"/>
+<circle cx="460" cy="170" r="3.2" class="hole"/>
+<circle cx="460" cy="200" r="3.2" class="hole"/>
+<circle cx="460" cy="230" r="3.2" class="hole"/>
+<circle cx="460" cy="260" r="3.2" class="hole"/>
+<circle cx="460" cy="290" r="3.2" class="hole"/>
+<circle cx="460" cy="320" r="3.2" class="hole"/>
+<circle cx="460" cy="350" r="3.2" class="hole"/>
+<circle cx="460" cy="380" r="3.2" class="hole"/>
+<circle cx="430" cy="50" r="3.2" class="hole"/>
+<circle cx="430" cy="80" r="3.2" class="hole"/>
+<circle cx="430" cy="110" r="3.2" class="hole"/>
+<circle cx="430" cy="140" r="3.2" class="hole"/>
+<circle cx="430" cy="170" r="3.2" class="hole"/>
+<circle cx="430" cy="200" r="3.2" class="hole"/>
+<circle cx="430" cy="230" r="3.2" class="hole"/>
+<circle cx="430" cy="260" r="3.2" class="hole"/>
+<circle cx="430" cy="290" r="3.2" class="hole"/>
+<circle cx="430" cy="320" r="3.2" class="hole"/>
+<circle cx="430" cy="350" r="3.2" class="hole"/>
+<circle cx="430" cy="380" r="3.2" class="hole"/>
+<circle cx="400" cy="50" r="3.2" class="hole"/>
+<circle cx="400" cy="80" r="3.2" class="hole"/>
+<circle cx="400" cy="110" r="3.2" class="hole"/>
+<circle cx="400" cy="140" r="3.2" class="hole"/>
+<circle cx="400" cy="170" r="3.2" class="hole"/>
+<circle cx="400" cy="200" r="3.2" class="hole"/>
+<circle cx="400" cy="230" r="3.2" class="hole"/>
+<circle cx="400" cy="260" r="3.2" class="hole"/>
+<circle cx="400" cy="290" r="3.2" class="hole"/>
+<circle cx="400" cy="320" r="3.2" class="hole"/>
+<circle cx="400" cy="350" r="3.2" class="hole"/>
+<circle cx="400" cy="380" r="3.2" class="hole"/>
+<circle cx="370" cy="50" r="3.2" class="hole"/>
+<circle cx="370" cy="80" r="3.2" class="hole"/>
+<circle cx="370" cy="110" r="3.2" class="hole"/>
+<circle cx="370" cy="140" r="3.2" class="hole"/>
+<circle cx="370" cy="170" r="3.2" class="hole"/>
+<circle cx="370" cy="200" r="3.2" class="hole"/>
+<circle cx="370" cy="230" r="3.2" class="hole"/>
+<circle cx="370" cy="260" r="3.2" class="hole"/>
+<circle cx="370" cy="290" r="3.2" class="hole"/>
+<circle cx="370" cy="320" r="3.2" class="hole"/>
+<circle cx="370" cy="350" r="3.2" class="hole"/>
+<circle cx="370" cy="380" r="3.2" class="hole"/>
+<circle cx="340" cy="50" r="3.2" class="hole"/>
+<circle cx="340" cy="80" r="3.2" class="hole"/>
+<circle cx="340" cy="110" r="3.2" class="hole"/>
+<circle cx="340" cy="140" r="3.2" class="hole"/>
+<circle cx="340" cy="170" r="3.2" class="hole"/>
+<circle cx="340" cy="200" r="3.2" class="hole"/>
+<circle cx="340" cy="230" r="3.2" class="hole"/>
+<circle cx="340" cy="260" r="3.2" class="hole"/>
+<circle cx="340" cy="290" r="3.2" class="hole"/>
+<circle cx="340" cy="320" r="3.2" class="hole"/>
+<circle cx="340" cy="350" r="3.2" class="hole"/>
+<circle cx="340" cy="380" r="3.2" class="hole"/>
+<circle cx="310" cy="50" r="3.2" class="hole"/>
+<circle cx="310" cy="80" r="3.2" class="hole"/>
+<circle cx="310" cy="110" r="3.2" class="hole"/>
+<circle cx="310" cy="140" r="3.2" class="hole"/>
+<circle cx="310" cy="170" r="3.2" class="hole"/>
+<circle cx="310" cy="200" r="3.2" class="hole"/>
+<circle cx="310" cy="230" r="3.2" class="hole"/>
+<circle cx="310" cy="260" r="3.2" class="hole"/>
+<circle cx="310" cy="290" r="3.2" class="hole"/>
+<circle cx="310" cy="320" r="3.2" class="hole"/>
+<circle cx="310" cy="350" r="3.2" class="hole"/>
+<circle cx="310" cy="380" r="3.2" class="hole"/>
+<circle cx="280" cy="50" r="3.2" class="hole"/>
+<circle cx="280" cy="80" r="3.2" class="hole"/>
+<circle cx="280" cy="110" r="3.2" class="hole"/>
+<circle cx="280" cy="140" r="3.2" class="hole"/>
+<circle cx="280" cy="170" r="3.2" class="hole"/>
+<circle cx="280" cy="200" r="3.2" class="hole"/>
+<circle cx="280" cy="230" r="3.2" class="hole"/>
+<circle cx="280" cy="260" r="3.2" class="hole"/>
+<circle cx="280" cy="290" r="3.2" class="hole"/>
+<circle cx="280" cy="320" r="3.2" class="hole"/>
+<circle cx="280" cy="350" r="3.2" class="hole"/>
+<circle cx="280" cy="380" r="3.2" class="hole"/>
+<circle cx="250" cy="50" r="3.2" class="hole"/>
+<circle cx="250" cy="80" r="3.2" class="hole"/>
+<circle cx="250" cy="110" r="3.2" class="hole"/>
+<circle cx="250" cy="140" r="3.2" class="hole"/>
+<circle cx="250" cy="170" r="3.2" class="hole"/>
+<circle cx="250" cy="200" r="3.2" class="hole"/>
+<circle cx="250" cy="230" r="3.2" class="hole"/>
+<circle cx="250" cy="260" r="3.2" class="hole"/>
+<circle cx="250" cy="290" r="3.2" class="hole"/>
+<circle cx="250" cy="320" r="3.2" class="hole"/>
+<circle cx="250" cy="350" r="3.2" class="hole"/>
+<circle cx="250" cy="380" r="3.2" class="hole"/>
+<circle cx="220" cy="50" r="3.2" class="hole"/>
+<circle cx="220" cy="80" r="3.2" class="hole"/>
+<circle cx="220" cy="110" r="3.2" class="hole"/>
+<circle cx="220" cy="140" r="3.2" class="hole"/>
+<circle cx="220" cy="170" r="3.2" class="hole"/>
+<circle cx="220" cy="200" r="3.2" class="hole"/>
+<circle cx="220" cy="230" r="3.2" class="hole"/>
+<circle cx="220" cy="260" r="3.2" class="hole"/>
+<circle cx="220" cy="290" r="3.2" class="hole"/>
+<circle cx="220" cy="320" r="3.2" class="hole"/>
+<circle cx="220" cy="350" r="3.2" class="hole"/>
+<circle cx="220" cy="380" r="3.2" class="hole"/>
+<circle cx="190" cy="50" r="3.2" class="hole"/>
+<circle cx="190" cy="80" r="3.2" class="hole"/>
+<circle cx="190" cy="110" r="3.2" class="hole"/>
+<circle cx="190" cy="140" r="3.2" class="hole"/>
+<circle cx="190" cy="170" r="3.2" class="hole"/>
+<circle cx="190" cy="200" r="3.2" class="hole"/>
+<circle cx="190" cy="230" r="3.2" class="hole"/>
+<circle cx="190" cy="260" r="3.2" class="hole"/>
+<circle cx="190" cy="290" r="3.2" class="hole"/>
+<circle cx="190" cy="320" r="3.2" class="hole"/>
+<circle cx="190" cy="350" r="3.2" class="hole"/>
+<circle cx="190" cy="380" r="3.2" class="hole"/>
+<circle cx="160" cy="50" r="3.2" class="hole"/>
+<circle cx="160" cy="80" r="3.2" class="hole"/>
+<circle cx="160" cy="110" r="3.2" class="hole"/>
+<circle cx="160" cy="140" r="3.2" class="hole"/>
+<circle cx="160" cy="170" r="3.2" class="hole"/>
+<circle cx="160" cy="200" r="3.2" class="hole"/>
+<circle cx="160" cy="230" r="3.2" class="hole"/>
+<circle cx="160" cy="260" r="3.2" class="hole"/>
+<circle cx="160" cy="290" r="3.2" class="hole"/>
+<circle cx="160" cy="320" r="3.2" class="hole"/>
+<circle cx="160" cy="350" r="3.2" class="hole"/>
+<circle cx="160" cy="380" r="3.2" class="hole"/>
+<circle cx="130" cy="50" r="3.2" class="hole"/>
+<circle cx="130" cy="80" r="3.2" class="hole"/>
+<circle cx="130" cy="110" r="3.2" class="hole"/>
+<circle cx="130" cy="140" r="3.2" class="hole"/>
+<circle cx="130" cy="170" r="3.2" class="hole"/>
+<circle cx="130" cy="200" r="3.2" class="hole"/>
+<circle cx="130" cy="230" r="3.2" class="hole"/>
+<circle cx="130" cy="260" r="3.2" class="hole"/>
+<circle cx="130" cy="290" r="3.2" class="hole"/>
+<circle cx="130" cy="320" r="3.2" class="hole"/>
+<circle cx="130" cy="350" r="3.2" class="hole"/>
+<circle cx="130" cy="380" r="3.2" class="hole"/>
+<circle cx="100" cy="50" r="3.2" class="hole"/>
+<circle cx="100" cy="80" r="3.2" class="hole"/>
+<circle cx="100" cy="110" r="3.2" class="hole"/>
+<circle cx="100" cy="140" r="3.2" class="hole"/>
+<circle cx="100" cy="170" r="3.2" class="hole"/>
+<circle cx="100" cy="200" r="3.2" class="hole"/>
+<circle cx="100" cy="230" r="3.2" class="hole"/>
+<circle cx="100" cy="260" r="3.2" class="hole"/>
+<circle cx="100" cy="290" r="3.2" class="hole"/>
+<circle cx="100" cy="320" r="3.2" class="hole"/>
+<circle cx="100" cy="350" r="3.2" class="hole"/>
+<circle cx="100" cy="380" r="3.2" class="hole"/>
+<circle cx="70" cy="50" r="3.2" class="hole"/>
+<circle cx="70" cy="80" r="3.2" class="hole"/>
+<circle cx="70" cy="110" r="3.2" class="hole"/>
+<circle cx="70" cy="140" r="3.2" class="hole"/>
+<circle cx="70" cy="170" r="3.2" class="hole"/>
+<circle cx="70" cy="200" r="3.2" class="hole"/>
+<circle cx="70" cy="230" r="3.2" class="hole"/>
+<circle cx="70" cy="260" r="3.2" class="hole"/>
+<circle cx="70" cy="290" r="3.2" class="hole"/>
+<circle cx="70" cy="320" r="3.2" class="hole"/>
+<circle cx="70" cy="350" r="3.2" class="hole"/>
+<circle cx="70" cy="380" r="3.2" class="hole"/>
+<line x1="535.5" y1="110" x2="539.5" y2="110" class="apin cut"/>
+<text x="599.5" y="114" font-size="12" class="mt">Pin 6 · Stift entfernt</text>
+<line x1="535.5" y1="140" x2="539.5" y2="140" class="apin cut"/>
+<text x="599.5" y="144" font-size="12" class="mt">Pin 5 · Stift entfernt</text>
+<line x1="535.5" y1="170" x2="591.5" y2="170" class="apin"/>
+<text x="599.5" y="174" font-size="12" class="">Pin 4 · GND</text>
+<line x1="535.5" y1="200" x2="591.5" y2="200" class="apin"/>
+<text x="599.5" y="204" font-size="12" class="">Pin 3 · TX</text>
+<line x1="535.5" y1="230" x2="591.5" y2="230" class="apin"/>
+<text x="599.5" y="234" font-size="12" class="">Pin 2 · Daten</text>
+<line x1="535.5" y1="260" x2="539.5" y2="260" class="apin cut"/>
+<text x="599.5" y="264" font-size="12" class="mt">Pin 1 · Stift entfernt</text>
+<text x="599.5" y="84" font-size="12" font-weight="600">J1 (Körper oben)</text>
+<text x="599.5" y="303.0" font-size="12" font-weight="600">in den Port →</text>
+<polyline points="520,200 490,200" class="cu n-p3"/>
+<polyline points="460,200 430,200" class="cu n-p3"/>
+<polyline points="430,80 310,80 310,110" class="cu n-p3"/>
+<polyline points="520,230 490,230" class="cu n-p2"/>
+<polyline points="460,230 460,260" class="cu n-p2"/>
+<polyline points="340,260 340,290 310,290" class="cu n-p2"/>
+<polyline points="520,170 490,170 490,140" class="cu n-gr"/>
+<polyline points="490,140 310,140" class="cu n-gr"/>
+<polyline points="400,140 400,320 310,320" class="cu n-gr"/>
+<polyline points="220,110 130,110" class="cu n-5v"/>
+<polyline points="130,110 130,290" class="cu n-5v"/>
+<polyline points="220,290 130,290" class="cu n-5v"/>
+<polyline points="160,200 130,200" class="cu n-5v"/>
+<polyline points="220,140 160,140" class="cu n-ge"/>
+<polyline points="160,140 160,170" class="cu n-ge"/>
+<polyline points="100,140 100,350" class="cu n-ge"/>
+<polyline points="220,320 100,320" class="cu n-ge"/>
+<polyline points="220,170 190,170" class="cu n-a"/>
+<polyline points="220,170 220,230 160,230" class="cu n-a"/>
+<polyline points="220,200 190,200" class="cu n-a"/>
+<polyline points="220,350 220,380 70,380" class="cu n-b"/>
+<polyline points="70,380 70,230" class="cu n-b"/>
+<path d="M160 140 C160 122 100 122 100 140" class="bridge"/>
+<circle cx="520" cy="170" r="6.5" class="pad"/>
+<circle cx="520" cy="200" r="6.5" class="pad"/>
+<circle cx="520" cy="230" r="6.5" class="pad"/>
+<circle cx="490" cy="200" r="6.5" class="pad"/>
+<circle cx="460" cy="200" r="6.5" class="pad"/>
+<circle cx="490" cy="230" r="6.5" class="pad"/>
+<circle cx="460" cy="230" r="6.5" class="pad"/>
+<circle cx="430" cy="200" r="6.5" class="pad"/>
+<circle cx="430" cy="80" r="6.5" class="pad"/>
+<circle cx="460" cy="260" r="6.5" class="pad"/>
+<circle cx="340" cy="260" r="6.5" class="pad"/>
+<circle cx="190" cy="200" r="6.5" class="pad"/>
+<circle cx="160" cy="200" r="6.5" class="pad"/>
+<circle cx="190" cy="170" r="6.5" class="pad"/>
+<circle cx="160" cy="170" r="6.5" class="pad"/>
+<circle cx="160" cy="290" r="6.5" class="pad"/>
+<circle cx="160" cy="380" r="6.5" class="pad"/>
+<circle cx="100" cy="350" r="6.5" class="pad"/>
+<circle cx="70" cy="350" r="6.5" class="pad"/>
+<circle cx="190" cy="110" r="6.5" class="pad"/>
+<circle cx="190" cy="140" r="6.5" class="pad"/>
+<circle cx="190" cy="290" r="6.5" class="pad"/>
+<circle cx="190" cy="320" r="6.5" class="pad"/>
+<circle cx="310" cy="110" r="6.5" class="pad"/>
+<circle cx="220" cy="110" r="6.5" class="pad"/>
+<circle cx="310" cy="140" r="6.5" class="pad"/>
+<circle cx="220" cy="140" r="6.5" class="pad"/>
+<circle cx="310" cy="170" r="6.5" class="pad"/>
+<circle cx="220" cy="170" r="6.5" class="pad"/>
+<circle cx="310" cy="290" r="6.5" class="pad"/>
+<circle cx="220" cy="290" r="6.5" class="pad"/>
+<circle cx="310" cy="320" r="6.5" class="pad"/>
+<circle cx="220" cy="320" r="6.5" class="pad"/>
+<circle cx="310" cy="350" r="6.5" class="pad"/>
+<circle cx="220" cy="350" r="6.5" class="pad"/>
+<circle cx="160" cy="230" r="6.5" class="pad"/>
+<circle cx="130" cy="230" r="6.5" class="pad"/>
+<circle cx="100" cy="230" r="6.5" class="pad"/>
+<circle cx="70" cy="230" r="6.5" class="pad"/>
+<text x="498" y="192" font-size="9.5" class="pl">JP1</text>
+<text x="498" y="222" font-size="9.5" class="pl">JP2</text>
+<text x="438" y="192" font-size="9.5" class="pl">R1</text>
+<text x="468" y="252" font-size="9.5" class="pl">R2</text>
+<text x="198" y="192" font-size="9.5" class="pl">R3</text>
+<text x="198" y="162" font-size="9.5" class="pl">R4</text>
+<text x="168" y="282" font-size="9.5" class="pl">R5</text>
+<text x="108" y="342" font-size="9.5" class="pl">R6</text>
+<text x="198" y="102" font-size="9.5" class="pl">C1</text>
+<text x="198" y="282" font-size="9.5" class="pl">C2</text>
+<text x="321" y="123" text-anchor="start" font-size="9.5" class="pl">1</text>
+<text x="209" y="123" text-anchor="end" font-size="9.5" class="pl">6</text>
+<text x="321" y="153" text-anchor="start" font-size="9.5" class="pl">2</text>
+<text x="209" y="153" text-anchor="end" font-size="9.5" class="pl">5</text>
+<text x="321" y="183" text-anchor="start" font-size="9.5" class="pl">3</text>
+<text x="209" y="183" text-anchor="end" font-size="9.5" class="pl">4</text>
+<text x="321" y="303" text-anchor="start" font-size="9.5" class="pl">1</text>
+<text x="209" y="303" text-anchor="end" font-size="9.5" class="pl">6</text>
+<text x="321" y="333" text-anchor="start" font-size="9.5" class="pl">2</text>
+<text x="209" y="333" text-anchor="end" font-size="9.5" class="pl">5</text>
+<text x="321" y="363" text-anchor="start" font-size="9.5" class="pl">3</text>
+<text x="209" y="363" text-anchor="end" font-size="9.5" class="pl">4</text>
+<text x="160" y="252" text-anchor="middle" font-size="11" font-weight="600">A</text>
+<text x="130" y="252" text-anchor="middle" font-size="11" font-weight="600">5V</text>
+<text x="100" y="252" text-anchor="middle" font-size="11" font-weight="600">GND</text>
+<text x="70" y="252" text-anchor="middle" font-size="11" font-weight="600">B</text>
+<text x="130" y="80" text-anchor="middle" font-size="10" class="brt">Lackdraht kreuzt 5 V</text>
+</svg>
+<figcaption>Gestrichelt: die Optokoppler liegen auf der anderen Seite, nur zur Orientierung. Achtung, gespiegelt: Pin 1 des H11L1 liegt von unten gesehen <b>rechts oben</b> am Gehäuse. An J2 liegen von links nach rechts B · GND · 5V · A, eingelötete Grove-Adern also weiß · schwarz · rot · gelb. Der lila Draht wird mit etwas Abstand über die rote 5-V-Leitung geführt.</figcaption>
+</figure>
+<div class="grid">
+<div class="box">
+<h3>Kritische Stellen beim Löten</h3>
+<ul>
+<li><b>J1: Stifte 1, 5 und 6 entfernen</b>, vor dem Einlöten mit einer Flachzange aus dem Kunststoff ziehen oder außen bündig abzwicken. Der Kunststoffkörper bleibt sechspolig und hilft beim Ausrichten. Pin 1 führt 5 V, und so kann auch ein verkehrt herum gesteckter Stick nichts kurzschließen.</li>
+<li>Nachbarlöcher mit verschiedenen Netzen: R3/R4 (5 V neben GND), R6 (GND neben Leitung B), JP1 neben der GND-Verbindung an J1, Zuleitung zu U2-Pin 1 neben der GND-Leitung zu U2-Pin 2. Hier sparsam Zinn nehmen und danach mit der Lupe kontrollieren.</li>
+<li><b>Lackdraht:</b> lötbaren Draht nehmen (Polyurethan-Lack, 0,2–0,3 mm). Der Lack verdampft beim Verzinnen bei ca. 380–420 °C. Trafo- bzw. Motorendraht hat oft einen hitzefesten Lack, der abgeschabt werden muss. Enden vor dem Einlöten verzinnen und danach mit dem Multimeter auf Durchgang prüfen.</li>
+<li>Für <b>Streifenraster</b> gilt das Layout nicht ohne Weiteres. Dafür wäre eine eigene Version mit Trennstellen nötig.</li>
+</ul>
+</div>
+<div class="box">
+<h3>Optokoppler einsetzen</h3>
+<ul>
+<li>Erst die <b>Fassungen</b> einlöten, die H11L1 zuletzt einstecken.</li>
+<li>Pin 1 (Punkt bzw. Kerbe) zeigt nach links oben, zur Regler-Seite und nach oben auf der Platine.</li>
+<li>H11L1-Belegung: 1 Anode, 2 Kathode, 3 frei | 4 Vo, 5 GND, 6 VCC.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Stückliste</h2>
+<table class="stack">
+<thead><tr><th>Anzahl</th><th>Teil</th><th>Bezeichnung</th><th>Hinweis</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Lochrasterplatine, Punktraster 2,54 mm</td><td>–</td><td>FR4 oder Hartpapier, auf ca. 22 × 14 Löcher zuschneiden</td></tr>
+<tr><td>2</td><td>Optokoppler <b>H11L1</b> (z. B. onsemi H11L1M, Isocom H11L1)</td><td>U1, U2</td><td>DIP-6, Schmitt-Trigger, Open-Collector-Ausgang, invertierend. Nicht verwechseln mit H11L2/H11L3 (anderer Schaltstrom)</td></tr>
+<tr><td>2</td><td>IC-Fassung DIP-6</td><td>–</td><td>notfalls eine DIP-8 mit 2 Plätzen leer</td></tr>
+<tr><td>2</td><td>Widerstand 1,2 kΩ, ¼ W</td><td>R1, R2</td><td>+ 1 Stück extra für den Vortest</td></tr>
+<tr><td>2</td><td>Widerstand 10 kΩ, ¼ W</td><td>R3, R5</td><td>–</td></tr>
+<tr><td>2</td><td>Widerstand 18 kΩ, ¼ W</td><td>R4, R6</td><td>alternativ 20 kΩ (oder 22 kΩ: dann max. 3,5 V, knapp)</td></tr>
+<tr><td>2</td><td>Keramik-Kondensator 100 nF, RM 2,54 oder 5,08</td><td>C1, C2</td><td>bei RM 5,08 Beine zusammenbiegen</td></tr>
+<tr><td>1</td><td>Stiftleiste 1×6, <b>gewinkelt 90°</b></td><td>J1</td><td>Stifte 1, 5, 6 entfernen. Eventuell mit langen Stiften, siehe „Montage als Stick“</td></tr>
+<tr><td>1</td><td>Stiftleiste 1×4, gerade</td><td>J2</td><td>Variante „Stecker“. Alternative siehe „J2: Stiftleiste oder Grove-Kabel“</td></tr>
+<tr><td>2 + 2</td><td>Stiftleiste 1×2 + Jumper</td><td>JP1, JP2</td><td>–</td></tr>
+<tr><td>–</td><td>Lötbarer Kupferlackdraht 0,2–0,3 mm</td><td>–</td><td>für alle Verbindungen auf der Lötseite</td></tr>
+<tr><td>3</td><td>Dupont-Kabel Stecker–Buchse</td><td>Port ↔ J1</td><td>nur als Notlösung, falls der Stick nicht ins Fenster passt</td></tr>
+<tr><td>1</td><td>Grove-Kabel auf 4× Dupont-Buchse</td><td>J2 ↔ AtomS3</td><td>z. B. von Seeed</td></tr>
+<tr><td>1</td><td>Grove-Kabel 4-polig, 30 cm, mit Verriegelung (5er-Pack)</td><td>J2 ↔ AtomS3</td><td>nur für Variante „Kabel eingelötet“: ein Kabel halbieren, die offenen Enden in J2 löten</td></tr>
+<tr><td>–</td><td>Klettband, Kabelbinder, Lackstift</td><td>–</td><td>AtomS3 befestigen, Grove-Kabel zugentlasten, „OBEN“ und Pin 1 markieren</td></tr>
+</tbody></table>
+<p class="sub">Grob 5–8 € für H11L1, Fassungen, Widerstände und Kondensatoren.</p>
+</section>
+
+<section>
+<h2>J2: Stiftleiste oder Grove-Kabel eingelötet</h2>
+<p>Das Layout bleibt für beide Varianten gleich. Du kannst also erst beim Löten von J2 entscheiden.</p>
+<div class="grid">
+<div class="box">
+<h3>Stecker: Stiftleiste 1×4</h3>
+<ul>
+<li>Vorteil: Platine und Atom lassen sich trennen, ein Grove-auf-Dupont-Kabel passt direkt.</li>
+<li>Nachteil: Dupont-Buchsen halten nur lose, das Kabel braucht eine Zugentlastung.</li>
+</ul>
+</div>
+<div class="box">
+<h3>Kabel eingelötet: 30-cm-Grove-Kabel, halbiert</h3>
+<ul>
+<li>Die Adern kommen direkt in die vier Löcher von J2, <b>ohne</b> Stiftleiste. Die Lochfolge (A · 5V · GND · B) passt zu den Aderfarben: <b>gelb</b> · <b>rot</b> · <b>schwarz</b> · <b>weiß</b>.</li>
+<li>Die weiße Ader kreuzt dabei. Das ist bei Litze kein Problem, nur auf die richtige Farbe achten.</li>
+<li>Am Atom steckt der normale Grove-Stecker, da wackelt nichts. Aus einem Kabel werden zwei Anschlüsse, einer bleibt als Reserve.</li>
+<li><b>Zugentlastung ist Pflicht:</b> Kabelbinder um Kabel und Platinenrand, oder ein Tropfen Heißkleber auf der Bestückungsseite. Sonst bricht die dünne Litze (AWG 26) direkt an der Lötstelle.</li>
+</ul>
+</div>
+</div>
+<h3>So lötest du die Adern ein</h3>
+<ol>
+<li>Kabel halbieren, Mantel nicht auftrennen. Die Adern sind einzeln isoliert: ca. 3 mm abisolieren (Abisolierzange für AWG 26 oder vorsichtig mit dem Seitenschneider).</li>
+<li>Die Litze verdrillen und <b>vorverzinnen</b>, damit sie steif wird und ohne Ausfransen durchs 1-mm-Loch geht.</li>
+<li>Platine im Platinenhalter oder in der Krokodilklemme der „dritten Hand“ einspannen, Bestückungsseite nach oben. Das Kabel mit einer zweiten Klemme so halten, dass es vom Rand weg zeigt.</li>
+<li>Ader von oben durchstecken, auf der Lötseite flach in Richtung Verbindungsdraht umbiegen. Dann hält sie von selbst und du hast beide Hände frei. Löten und überstehende Litze abzwicken.</li>
+<li>Danach durchmessen (siehe Inbetriebnahme) und erst zum Schluss die Zugentlastung anbringen.</li>
+</ol>
+</section>
+
+<section>
+<h2>ESP: AtomS3 Lite oder ESP32-C6?</h2>
+<div class="grid">
+<div class="box">
+<h3>Empfehlung: AtomS3 Lite</h3>
+<ul>
+<li>Läuft schon mit der fertigen Firmware (<code>esphome/hoval-wp.yaml</code>), zu ändern ist nur <code>inverted: true</code>.</li>
+<li>Hat ein Gehäuse und USB-C. Das Grove-Kabel passt 1:1 auf J2: gelb = A (G1), weiß = B (G2), rot = 5 V, schwarz = GND.</li>
+<li>Die rote 5-V-Ader wird jetzt <b>gebraucht</b>, sie versorgt die Ausgangsseite der Optokoppler. Das ist anders als beim Steckbrett-Aufbau.</li>
+</ul>
+</div>
+<div class="box">
+<h3>ESP32-C6 als Reserve</h3>
+<ul>
+<li>Geht genauso, mit 4 Dupont-Kabeln von J2 an 5V, GND und zwei freie GPIOs.</li>
+<li>Nachteile: offene Platine ohne Gehäuse, neue ESPHome-Konfiguration nötig. Die Vorteile des C6 (WLAN 6, Thread) bringen hier nichts.</li>
+<li>Die Platine muss für keine der beiden Varianten geändert werden. Die Entscheidung blockiert den Bau also nicht.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section>
+<h2>Montage als Stick</h2>
+<p class="sub">Die Platine wiegt bestückt etwa 10 g. Der AtomS3 hängt nicht daran, sondern sitzt separat und ist über das Grove-Kabel verbunden. Damit trägt die Buchse im Regler nur die Platine.</p>
+<div class="grid">
+<div class="box">
+<h3>Bitte am Port nachmessen</h3>
+<ol>
+<li><b>Tiefe:</b> Wie weit liegt die Vorderkante der Buchse hinter der Frontfläche des Fensters? Die Stifte einer normalen gewinkelten Leiste ragen ca. 6 mm über den Kunststoff hinaus, in der Buchse sollten mindestens 3–4 mm stecken.</li>
+<li><b>Fenster:</b> lichte Breite und Höhe der Öffnung, dazu der Abstand der Buchsenmitte zur Unterkante des Fensters. Bei Bauteilseite oben liegt die Oberseite der Platine ca. 1,3–1,5 mm unter der Stiftmitte, die Unterseite ca. 3 mm darunter.</li>
+<li>Lässt sich die Klappe ganz aufklappen, ohne an die Platine zu stoßen?</li>
+</ol>
+</div>
+<div class="box">
+<h3>Je nach Ergebnis</h3>
+<ul>
+<li><b>Buchse liegt fast bündig:</b> normale gewinkelte Leiste, die Platine bleibt komplett vor dem Fenster.</li>
+<li><b>Buchse liegt tiefer:</b> gewinkelte Stiftleiste mit langen Stiften oder eine lange gerade Stiftleiste selbst um 90° biegen. Alternativ die Platine vorne zu einer schmalen Zunge zuschneiden, die ins Fenster passt.</li>
+<li><b>Passt gar nicht:</b> J1 bleibt gleich und wird mit 3 Dupont-Kabeln verlängert.</li>
+</ul>
+</div>
+</div>
+<ul>
+<li><b>Ausrichtung:</b> Bauteilseite oben, dann liegt der Stift für Pin 2 links und der für Pin 4 rechts. Markiere „OBEN“ und die Seite von Pin 1 mit einem Lackstift auf der Platine. Falsch herum gesteckt geht nichts kaputt, weil die Stifte 1, 5 und 6 fehlen, aber es kommen keine Daten an.</li>
+<li>Das Grove-Kabel mit einem Kabelbinder <b>zugentlasten</b> und am Gehäuse festmachen, damit es nicht am Stick zieht. Der AtomS3 kommt mit Klettband an die Seite oder oben aufs Gehäuse, nicht flach aufs Blech (WLAN).</li>
+<li>Der Stick ragt waagrecht aus der Front. Bei Wartungsarbeiten an der WP abziehen, damit niemand hängen bleibt und die Buchse im Regler abreißt.</li>
+</ul>
+</section>
+
+<section>
+<h2>Inbetriebnahme</h2>
+<div class="grid">
+<div class="box">
+<h3>Ohne Regler</h3>
+<ol>
+<li>Vortest erledigt (Schritt 0).</li>
+<li>Platine löten, <b>H11L1 noch nicht stecken</b>. Lötseite mit Lupe kontrollieren.</li>
+<li>Durchgangsprüfung: J1-GND (Pin 4) ↔ J2-GND muss <b>offen</b> sein (Trennung). An J1 stecken nur noch die Stifte für Pin 2, 3 und 4.</li>
+<li>Widerstand J2 5 V ↔ GND: ca. 14 kΩ (zwei Teiler parallel). Ein Wert nahe 0 Ω bedeutet einen Kurzschluss.</li>
+<li>H11L1 einsetzen, AtomS3 per Grove an J2 und per USB versorgen. Spannung A und B gegen GND: <b>ca. 3,2 V</b>, weil die LED ohne Regler aus ist.</li>
+</ol>
+</div>
+<div class="box">
+<h3>Am Regler</h3>
+<ol start="6">
+<li>Firmware mit <code>inverted: true</code> flashen (siehe unten).</li>
+<li>JP1 stecken, JP2 offen lassen. Stick mit der <b>Bauteilseite nach oben</b> gerade in den Port schieben. Die drei Stifte sitzen in den Buchsen 2, 3 und 4, die Buchsen 1, 5 und 6 bleiben leer.</li>
+<li>A gegen ESP-GND: jetzt nahe 0 V, weil der Ruhepegel High ist und die LED leuchtet. Bei Datenverkehr flackert der Wert.</li>
+<li>ESPHome-Log: Rahmen mit gültiger CRC, die Sensoren liefern plausible Werte.</li>
+<li>Pin 2 später: JP2 stecken und in ESPHome eine weitere UART auf GPIO2 anlegen (ebenfalls invertiert).</li>
+</ol>
+</div>
+</div>
+</section>
+
+<section>
+<h2>ESPHome-Änderung</h2>
+<p class="sub">Der <code>rx_pin</code>-Block in <code>esphome/hoval-wp.yaml</code> (mit Rohdaten-Brücke beide Blöcke) bekommt <code>inverted: true</code>. Erst mit der neuen Platine flashen: Am Steckbrett-Aufbau mit Spannungsteiler wäre das Signal sonst falsch herum.</p>
+<pre>uart:
+  - id: uart_hoval
+    rx_pin:
+      number: GPIO1
+      inverted: true          # neu: H11L1 invertiert
+    # … Rest unverändert
+  - id: uart_raw              # nur mit Rohdaten-Brücke
+    rx_pin:
+      number: GPIO1
+      inverted: true          # neu
+      allow_other_uses: true
+    # … Rest unverändert</pre>
+<p class="sub">Falls ESPHome die Invertierung für den UART-Eingang nicht annimmt, gibt es zwei Auswege: Variante B (nicht invertierend, siehe Vortest) oder ein zusätzlicher Inverter auf der ESP-Seite. Mit der Platine ist das noch nicht erprobt.</p>
+</section>
+
+</main>
+</body>
+</html>

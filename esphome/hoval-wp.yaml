@@ -1,0 +1,236 @@
+# Hoval TopTronic T – Debug-Port, nur lesend (AtomS3 Lite, ESP32-S3)
+# Decoder (external component hoval_t2), optional WLAN-Seriell-Brücke (stream_server) für Rohdaten:
+# dazu alle mit "#RAW " beginnenden Zeilen einkommentieren ("#RAW " entfernen).
+# Verdrahtung: Port-Pin 3 -> 10 kOhm -> G1 (GPIO1), G1 -> 22 kOhm -> GND, Port-Pin 4 -> GND.
+# Versorgung über USB-C-Netzteil, NICHT über Port-Pin 1. Kein TX-Pin -> sendet nie an den Regler.
+# Protokoll und Zuordnung der Werte: ../docs/protokoll.md
+
+esphome:
+  name: hoval-wp
+  friendly_name: Hoval WP
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+logger:
+  hardware_uart: USB_SERIAL_JTAG
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none   # USB-versorgt; stabilere Latenz für den Rohdaten-Stream
+  ap:
+    ssid: "Hoval-WP Fallback"
+    password: !secret ap_password
+
+captive_portal:
+
+# Mit Rohdaten-Brücke: zwei UARTs am selben Pin (GPIO-Matrix), einer für Decoder, einer für Rohdaten.
+# Kein tx_pin -> es wird nie etwas an den Regler gesendet.
+uart:
+  - id: uart_hoval
+    rx_pin:
+      number: GPIO1      # Grove G1 – Regler-TX (Pin 3) über Spannungsteiler
+#RAW       allow_other_uses: true
+    baud_rate: 9600
+    data_bits: 8
+    parity: NONE
+    stop_bits: 1
+    rx_buffer_size: 1024
+#RAW   - id: uart_raw
+#RAW     rx_pin:
+#RAW       number: GPIO1
+#RAW       allow_other_uses: true
+#RAW     baud_rate: 9600
+#RAW     data_bits: 8
+#RAW     parity: NONE
+#RAW     stop_bits: 1
+#RAW     rx_buffer_size: 1024
+
+external_components:
+#RAW   - source: github://oxan/esphome-stream-server
+  - source:
+      type: local
+      path: components
+
+# Rohdaten im LAN (unverschlüsselt): hoval_dump.py --port socket://hoval-wp.local:6638
+#RAW stream_server:
+#RAW   uart_id: uart_raw
+#RAW   port: 6638
+
+hoval_t2:
+  uart_id: uart_hoval
+
+sensor:
+  # --- Temperaturen (i16le, 0,1 °C) ---
+  - platform: hoval_t2
+    name: Außentemperatur
+    message_type: 0x1C02
+    offset: 0
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: hoval_t2
+    name: Warmwasser
+    message_type: 0x1F02      # WW-Speicher, bei einer Ladung bestätigt
+    offset: 0
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: hoval_t2
+    name: Rücklauf
+    message_type: 0x1D02      # unsicher: passt zum Anlegethermometer am Rücklauf
+    offset: 0
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  # --- Sollwerte ---
+  - platform: hoval_t2
+    name: Soll Wärmepumpe
+    message_type: 0xBF01      # Anforderung an die WP: Heizbetrieb = VL-Soll DK, WW-Ladung = WW-Soll + 10 K
+    offset: 2
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: hoval_t2
+    name: Vorlauf-Soll DK
+    message_type: 0x9A01      # berechnet aus der Heizkurve
+    offset: 1
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: hoval_t2
+    name: WW-Soll aktiv
+    message_type: 0x9D01      # vermutlich WW-Soll laut Zeitprogramm (10,0 = Absenkung)
+    offset: 1
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  - platform: hoval_t2
+    name: Raum-Soll
+    message_type: 0x9A01
+    offset: 8
+    multiply: 0.1
+    unit_of_measurement: "°C"
+    device_class: temperature
+    state_class: measurement
+    accuracy_decimals: 1
+  # --- Zähler (u32le) ---
+  - platform: hoval_t2
+    name: Betriebsstunden Verdichter
+    message_type: 0x0A05      # Sekunden
+    offset: 0
+    format: u32le
+    multiply: 0.000277777778  # 1/3600
+    unit_of_measurement: h
+    device_class: duration
+    state_class: total_increasing
+    accuracy_decimals: 2
+  - platform: hoval_t2
+    name: Starts Verdichter
+    message_type: 0x0B05
+    offset: 0
+    format: u32le
+    state_class: total_increasing
+    accuracy_decimals: 0
+    icon: mdi:counter
+  # --- Forschung / Diagnose ---
+  - platform: hoval_t2
+    name: Status DK (roh)
+    message_type: 0x9A01      # Byte 0: 0/1/3 beobachtet, Bedeutung offen
+    offset: 0
+    format: u8
+    accuracy_decimals: 0
+    entity_category: diagnostic
+  - platform: hoval_t2
+    name: Laufzeitzähler 2 (roh)
+    message_type: 0x1205      # läuft parallel zu 0A05, ca. 306 s darüber
+    offset: 0
+    format: u32le
+    multiply: 0.000277777778
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    entity_category: diagnostic
+    disabled_by_default: true
+  - platform: hoval_t2
+    type: frames
+    name: Rahmen empfangen
+  - platform: hoval_t2
+    type: dropped_bytes
+    name: Bytes verworfen
+  - platform: wifi_signal
+    name: WLAN-Signal
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: uptime
+    name: Laufzeit
+    entity_category: diagnostic
+
+binary_sensor:
+  - platform: hoval_t2
+    name: Verdichter
+    message_type: 0x1202      # 1 = Verdichter an
+    offset: 0
+    device_class: running
+  - platform: hoval_t2
+    type: counter_rising
+    name: Verdichter Laufzeit steigt
+    message_type: 0x0A05      # Gegenprobe: Laufzeitzähler steigt
+    offset: 0
+    entity_category: diagnostic
+  - platform: hoval_t2
+    name: WW-Ladung
+    message_type: 0xBE01      # Byte 6, Bit 0x40
+    offset: 6
+    bitmask: 0x40
+    device_class: running
+    icon: mdi:water-boiler
+  - platform: hoval_t2
+    name: Ausgang Verdichter
+    message_type: 0x2602      # ff ff = an; schaltete 3 s nach Flag 1202
+    offset: 0
+    entity_category: diagnostic
+  - platform: hoval_t2
+    name: Ausgang 2802 (Ladepumpe?)
+    message_type: 0x2802      # an bei WW-Ladung, Bedeutung noch offen
+    offset: 0
+    entity_category: diagnostic
+  - platform: hoval_t2
+    type: data_ok
+    name: Datenempfang Regler
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: IP-Adresse
+      entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: Neustart
+    entity_category: diagnostic
