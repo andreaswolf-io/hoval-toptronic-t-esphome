@@ -16,7 +16,7 @@ Liest eine Hoval-Wärmepumpe mit Regler **TopTronic T** über den Debug-Port an 
 | Adapterplatine V1 mit Optokopplern | nur entworfen, **noch nicht gebaut** |
 | Schreiben bzw. Steuern | nicht vorgesehen |
 
-Ausgelesen werden unter anderem Außentemperatur, Warmwasser, Rücklauf (Zuordnung unsicher), Sollwerte, Verdichterstatus, Betriebsstunden, Starts und Warmwasserladung. Die Vorlauf-Isttemperatur, die Sole-Temperaturen und Störungen wurden im Datenstrom bisher nicht gefunden. Details stehen in [docs/protokoll.md](docs/protokoll.md).
+Ausgelesen werden unter anderem Außentemperatur, Warmwasser, Rücklauf (Zuordnung unsicher), Sollwerte, Verdichterstatus, Betriebsstunden, Starts, Warmwasserladung, Freigabe des Heizkreises und die Schaltzeiten des aktuellen Tages. Die Vorlauf-Isttemperatur, die Sole-Temperaturen und Störungen wurden im Datenstrom bisher nicht gefunden. Details stehen in [docs/protokoll.md](docs/protokoll.md).
 
 ## Unterstützte Geräte
 

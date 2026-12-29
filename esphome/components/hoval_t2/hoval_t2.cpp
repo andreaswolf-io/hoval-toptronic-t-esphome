@@ -9,6 +9,9 @@ namespace hoval_t2 {
 static const char *const TAG = "hoval_t2";
 // Ein Zähler gilt als "steht", wenn er so lange nicht gestiegen ist (Rahmen kommen ca. alle 23 s)
 static const uint32_t COUNTER_IDLE_MS = 60000;
+#ifdef USE_TEXT_SENSOR
+static const size_t SCHEDULE_LEN = 6;
+#endif
 
 uint16_t HovalT2::crc16_kermit(const uint8_t *data, size_t len) {
   uint16_t crc = 0;
@@ -31,6 +34,9 @@ void HovalT2::dump_config() {
 #endif
 #ifdef USE_BINARY_SENSOR
   ESP_LOGCONFIG(TAG, "  Binär-Sensoren: %u", (unsigned) (this->bit_sensors_.size() + this->counter_sensors_.size()));
+#endif
+#ifdef USE_TEXT_SENSOR
+  ESP_LOGCONFIG(TAG, "  Schaltzeiten: %u", (unsigned) this->schedule_sensors_.size());
 #endif
 }
 
@@ -114,6 +120,24 @@ bool HovalT2::read_field_(const uint8_t *p, size_t plen, uint8_t off, uint8_t fm
   return true;
 }
 
+#ifdef USE_TEXT_SENSOR
+// 3 Fenster zu je 2 Byte (Beginn, Ende); Byte = Stunde << 3 | Zehnerminuten. 00 00 = Fenster unbenutzt.
+std::string HovalT2::format_schedule_(const uint8_t *w) {
+  std::string out;
+  for (size_t i = 0; i < SCHEDULE_LEN; i += 2) {
+    const uint8_t a = w[i], b = w[i + 1];
+    if (a == 0 && b == 0)
+      continue;
+    char part[24];
+    snprintf(part, sizeof(part), "%02u:%02u–%02u:%02u", a >> 3, (a & 7) * 10, b >> 3, (b & 7) * 10);
+    if (!out.empty())
+      out += ", ";
+    out += part;
+  }
+  return out.empty() ? "keine" : out;
+}
+#endif
+
 void HovalT2::handle_frame_(const uint8_t *f, size_t len) {
   uint32_t now = millis();
   this->frames_ok_++;
@@ -184,6 +208,18 @@ void HovalT2::handle_frame_(const uint8_t *f, size_t len) {
     this->data_ok_last_ = 1;
   }
 #endif
+#ifdef USE_TEXT_SENSOR
+  for (auto &ss : this->schedule_sensors_) {
+    if (ss.type != type || size_t(ss.offset) + SCHEDULE_LEN > plen)
+      continue;
+    ss.last_seen = now;
+    std::string text = format_schedule_(payload + ss.offset);
+    if (text != ss.last) {
+      ss.sensor->publish_state(text);
+      ss.last = text;
+    }
+  }
+#endif
 }
 
 void HovalT2::check_timeouts_(uint32_t now) {
@@ -213,6 +249,15 @@ void HovalT2::check_timeouts_(uint32_t now) {
     if (cs.last == 1 && now - cs.last_rise >= COUNTER_IDLE_MS) {
       cs.sensor->publish_state(false);
       cs.last = 0;
+    }
+  }
+#endif
+#ifdef USE_TEXT_SENSOR
+  for (auto &ss : this->schedule_sensors_) {
+    // Home Assistant zeigt den Text "unknown" als "Unbekannt" an
+    if (!ss.last.empty() && ss.last != "unknown" && now - ss.last_seen > this->data_timeout_ms_) {
+      ss.sensor->publish_state("unknown");
+      ss.last = "unknown";
     }
   }
 #endif

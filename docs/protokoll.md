@@ -47,6 +47,8 @@ Offsets zählen ab Beginn der Nutzdaten. Mehrbyte-Werte sind Little-Endian.
 | `9a01` | 8 | u16 × 0,1 °C | aktueller Raum-Soll des direkten Heizkreises (DK) | bestätigt |
 | `9a01` | 1 | u16 × 0,1 °C | Vorlauf-Soll DK aus der Heizkurve | bestätigt |
 | `9a01` | 0 | u8 | Status DK, Werte 0, 1 und 3 beobachtet | offen |
+| `9a01` | 3 | u8 | Heizkreis DK freigegeben: 1 bei Automatik, 0 bei Sommer. Die Bytes 10 und 11 wechseln mit. Andere Betriebsarten ungetestet | gut belegt |
+| `2403` | 0–23 | Bytes | Schaltzeiten des aktuellen Tages, siehe unten | bestätigt |
 | `bf01` | 2 | u16 × 0,1 °C | Soll an die Wärmepumpe: im Heizbetrieb der Vorlauf-Soll, bei Warmwasserladung WW-Soll + 10 K | gut belegt |
 | `9d01` | 1 | u16 × 0,1 °C | aktiver Warmwasser-Soll, vermutlich laut Zeitprogramm | wahrscheinlich |
 | `be01` | 6 | Bit 0x40 | Warmwasserladung aktiv | bei einer Ladung bestätigt |
@@ -59,6 +61,34 @@ Offsets zählen ab Beginn der Nutzdaten. Mehrbyte-Werte sind Little-Endian.
 | `4600` | 0–6 | Bytes | Regleruhr: Sekunde (?), Minute, Stunde, Tag, Monat, Jahr, Wochentag (5 = Freitag) | eindeutig |
 
 **Temperaturrahmen `1c02`, `1d02`, `1f02`:** Bei Offset 2 steht ein zweiter, fast gleicher Wert, bei Offset 4 derselbe Wert in 1/60 °C (u16). `1e02`, `2002` und `2202` bis `2502` sind gleich aufgebaut, liefern aber `c0 ff`, vermutlich nicht angeschlossene Fühler.
+
+## Schaltzeiten
+
+Eine Schaltzeit ist **ein Byte: Stunde << 3 | Zehnerminuten**. Beispiele: `30` = 06:00, `5d` = 11:50, `b0` = 22:00.
+
+**`2403`: aktueller Tag im gewählten Programm**, kommt etwa alle 23 s. Je Kreis 3 Fenster zu 2 Byte (Beginn, Ende), `00 00` = unbenutzt.
+
+| Offset | Kreis |
+|---|---|
+| 0–5 | direkter Heizkreis (DK) |
+| 6–11 | vermutlich Mischerkreis 1 |
+| 12–17 | vermutlich Mischerkreis 2 |
+| 18–23 | Warmwasser |
+
+Im Sommerbetrieb aktualisiert der Regler die DK-Zeiten nicht. Sie gelten nur, wenn `9a01`[3] = 1 ist. Eine Programmnummer (P1, P3 usw.) wurde nicht gefunden.
+
+**Wochenprogramme**, je 74 Byte, erscheinen nur beim Öffnen des Zeitprogramm-Menüs am Regler: `ea03` = DK, `f303` = Warmwasser (beide mit Programm P3 beobachtet).
+
+- 11 Byte Kopf, Bedeutung offen. Er enthält vermutlich Reste der letzten Bearbeitung.
+- Danach 7 Tage zu je 9 Byte: 3 Fenster zu 3 Byte (Beginn, Ende, drittes Byte bisher immer `00`).
+- Der zweite Block ist Montag (durch eine Änderung belegt), der erste demnach Sonntag.
+
+## Bestätigungen und Menü
+
+Typen mit gesetztem Bit 7 in `typ2` und Nutzdaten `59` gehören offenbar zum Typ ohne dieses Bit, z. B. `f383` zu `f303`.
+
+- `d280`, `d380`, `d480`, `d580` = `59`: bei jedem Wechsel von Betriebsart oder Programm, ohne Angabe wohin
+- `d200` (DK) bzw. `d500` (Warmwasser) mit `sub` = `00` und den Werten `fe`, `ff`: beim Verlassen des Zeitprogramm-Menüs
 
 ## Parameter-Nachrichten
 
@@ -80,6 +110,7 @@ Werden am Regler Einstellungen geändert, erscheinen Rahmen mit `sub` ≠ `00`. 
 - `ff01`, Offset 7 (u16): eventuell Stellgröße in 0,1 %
 - `2201`, `2a01`: vermutlich Änderungszähler
 - `ae01`/`b101`, Offset 10 (u24): vermutlich Timer in Sekunden
+- `2702`: Ausgang, war auch bei stehendem Verdichter an (`ff ff`)
 - `2e03`, Offset 29: Countdown in Sekunden vor dem Verdichterstart
 - Signal auf Port-Pin 2
 

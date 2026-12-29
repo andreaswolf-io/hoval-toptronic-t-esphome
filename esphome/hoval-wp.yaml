@@ -204,6 +204,11 @@ binary_sensor:
     offset: 0
     entity_category: diagnostic
   - platform: hoval_t2
+    name: Heizkreis freigegeben
+    message_type: 0x9A01      # Byte 3: 1 bei Automatik, 0 bei Sommer; andere Betriebsarten ungetestet
+    offset: 3
+    icon: mdi:radiator
+  - platform: hoval_t2
     name: WW-Ladung
     message_type: 0xBE01      # Byte 6, Bit 0x40
     offset: 6
@@ -225,6 +230,15 @@ binary_sensor:
     name: Datenempfang Regler
 
 text_sensor:
+  # Schaltzeiten des aktuellen Tages im gewählten Programm
+  - platform: hoval_t2
+    name: Schaltzeiten DK heute     # nur gültig, wenn "Heizkreis freigegeben" an ist
+    message_type: 0x2403
+    offset: 0
+  - platform: hoval_t2
+    name: Schaltzeiten WW heute
+    message_type: 0x2403
+    offset: 18
   - platform: wifi_info
     ip_address:
       name: IP-Adresse

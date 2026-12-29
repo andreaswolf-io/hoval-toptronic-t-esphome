@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cmath>
+#include <string>
 #include <vector>
 
 #include "esphome/core/component.h"
@@ -10,6 +11,9 @@
 #endif
 #ifdef USE_BINARY_SENSOR
 #include "esphome/components/binary_sensor/binary_sensor.h"
+#endif
+#ifdef USE_TEXT_SENSOR
+#include "esphome/components/text_sensor/text_sensor.h"
 #endif
 
 namespace esphome {
@@ -48,6 +52,11 @@ class HovalT2 : public Component, public uart::UARTDevice {
     this->counter_sensors_.push_back({s, type, offset});
   }
   void set_data_ok_sensor(binary_sensor::BinarySensor *s) { this->data_ok_sensor_ = s; }
+#endif
+#ifdef USE_TEXT_SENSOR
+  void add_schedule_sensor(text_sensor::TextSensor *s, uint16_t type, uint8_t offset) {
+    this->schedule_sensors_.push_back({s, type, offset});
+  }
 #endif
 
   static uint16_t crc16_kermit(const uint8_t *data, size_t len);
@@ -104,6 +113,17 @@ class HovalT2 : public Component, public uart::UARTDevice {
   std::vector<CounterSensor> counter_sensors_;
   binary_sensor::BinarySensor *data_ok_sensor_{nullptr};
   int8_t data_ok_last_{-1};
+#endif
+#ifdef USE_TEXT_SENSOR
+  struct ScheduleSensor {
+    text_sensor::TextSensor *sensor;
+    uint16_t type;
+    uint8_t offset;
+    std::string last{};
+    uint32_t last_seen{0};
+  };
+  static std::string format_schedule_(const uint8_t *windows);
+  std::vector<ScheduleSensor> schedule_sensors_;
 #endif
 };
 
